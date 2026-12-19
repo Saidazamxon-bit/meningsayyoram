@@ -2,24 +2,30 @@
 @import '@fontsource-variable/unbounded';
 
 :root {
-  --bg: #f5f6fc;
-  --surface: #ffffff;
-  --surface-2: #f3f2fb;
-  --line: rgba(40, 44, 110, 0.08);
-  --line-2: rgba(40, 44, 110, 0.16);
-  --text: #1c1e3a;
-  --muted: #5f6585;
-  --faint: #9aa0bd;
-  --brand: #6a5cff;
-  --brand-2: #b45cff;
-  --pink: #ff5fa2;
-  --teal: #13b3a3;
-  --gold: #f0a12f;
-  --grad: linear-gradient(110deg, #6a5cff 0%, #a35cff 50%, #ff5fa2 100%);
-  --sky: radial-gradient(120% 90% at 50% 40%, #fffaf0 0%, #f3eeff 45%, #e4f1ff 100%);
-  --shadow: 0 1px 2px rgba(30, 30, 80, 0.04), 0 8px 24px -12px rgba(40, 40, 110, 0.18);
-  --shadow-lg: 0 24px 60px -24px rgba(70, 50, 170, 0.35);
-  --radius: 22px;
+  /* Retro space-poster palette: warm paper, ink outlines, flat bold colours. */
+  --bg: #f3ead8;
+  --card: #fffaf0;
+  --surface: var(--card);
+  --surface-2: #efe4cc;
+  --ink: #1d1b3a;
+  --line: rgba(29, 27, 58, 0.14);
+  --line-2: rgba(29, 27, 58, 0.3);
+  --text: var(--ink);
+  --muted: #5c566e;
+  --faint: #978e9d;
+  --brand: #2e4bff;
+  --brand-2: #2e4bff;
+  --pink: #ff5a36;
+  --tomato: #ff5a36;
+  --teal: #13a37f;
+  --gold: #e89a00;
+  --sun: #ffc93c;
+  --grad: #ff5a36;
+  --sky: #fbf3e3;
+  --border: 2px solid var(--ink);
+  --shadow: 3px 3px 0 var(--ink);
+  --shadow-lg: 5px 5px 0 var(--ink);
+  --radius: 20px;
   --radius-sm: 14px;
   --display: 'Unbounded Variable', 'Manrope Variable', system-ui, sans-serif;
   --body: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -35,12 +41,9 @@ html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    radial-gradient(90% 50% at 0% 0%, rgba(180, 160, 255, 0.28), transparent 60%),
-    radial-gradient(80% 50% at 100% 30%, rgba(255, 180, 210, 0.22), transparent 60%),
-    radial-gradient(80% 50% at 50% 100%, rgba(150, 220, 240, 0.25), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(29, 27, 58, 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
   color: var(--text);
   font-family: var(--body);
   font-size: 16px;
@@ -58,7 +61,7 @@ button:disabled { cursor: not-allowed; }
 img { display: block; max-width: 100%; }
 h1, h2, h3, p { margin: 0; }
 
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 10px; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 10px; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

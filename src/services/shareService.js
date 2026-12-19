@@ -31,14 +31,10 @@ export async function createResultPoster({ name, system, summary, category, imag
   if (!context) throw new Error('Poster tayyorlanmadi.')
   await document.fonts?.ready
 
-  const background = context.createLinearGradient(0, 0, 0, 1350)
-  background.addColorStop(0, '#fffaf0')
-  background.addColorStop(0.55, '#f1ecff')
-  background.addColorStop(1, '#e3f0ff')
-  context.fillStyle = background
+  context.fillStyle = '#f3ead8'
   context.fillRect(0, 0, 1080, 1350)
 
-  const accent = '#ffc46b'
+  const accent = '#ffc93c'
   const glow = context.createRadialGradient(540, 560, 10, 540, 560, 560)
   glow.addColorStop(0, `${accent}40`)
   glow.addColorStop(1, `${accent}00`)
@@ -49,7 +45,7 @@ export async function createResultPoster({ name, system, summary, category, imag
   for (let i = 0; i < 220; i += 1) {
     const x = (i * 9301 + 49297) % 1080
     const y = (i * 233280 + 1237) % 1350
-    context.fillStyle = `rgba(140,120,255,${0.12 + ((i * 7) % 10) / 30})`
+    context.fillStyle = `rgba(29,27,58,${0.08 + ((i * 7) % 10) / 40})`
     context.fillRect(x, y, i % 9 === 0 ? 2.4 : 1.2, i % 9 === 0 ? 2.4 : 1.2)
   }
 
@@ -64,33 +60,35 @@ export async function createResultPoster({ name, system, summary, category, imag
   }
 
   const fade = context.createLinearGradient(0, 860, 0, 1350)
-  fade.addColorStop(0, 'rgba(245,246,252,0)')
-  fade.addColorStop(0.35, 'rgba(245,246,252,0.94)')
-  fade.addColorStop(1, 'rgba(245,246,252,1)')
+  fade.addColorStop(0, 'rgba(243,234,216,0)')
+  fade.addColorStop(0.35, 'rgba(243,234,216,0.95)')
+  fade.addColorStop(1, 'rgba(243,234,216,1)')
   context.fillStyle = fade
   context.fillRect(0, 860, 1080, 490)
 
+  context.strokeStyle = '#1d1b3a'
+  context.lineWidth = 8
+  context.strokeRect(28, 28, 1024, 1294)
+
   context.textAlign = 'center'
-  context.fillStyle = '#6a5cff'
+  context.fillStyle = '#ff5a36'
   context.font = '700 26px "Manrope Variable", system-ui, sans-serif'
   context.fillText(`${texts.top || 'MENING SAYYORAM'}  ✦  ${String(category || '').toUpperCase()}`, 540, 96)
 
-  context.fillStyle = '#1c1e3a'
+  context.fillStyle = '#1d1b3a'
   context.font = '700 70px "Unbounded Variable", system-ui, sans-serif'
   context.fillText(texts.name || `${name}ning`, 540, 1040)
-  const title = context.createLinearGradient(240, 0, 840, 0)
-  title.addColorStop(0, '#6a5cff')
-  title.addColorStop(0.5, '#a35cff')
-  title.addColorStop(1, '#ff5fa2')
-  context.fillStyle = title
+  context.fillStyle = '#ffc93c'
+  context.fillRect(150, 1084, 780, 34)
+  context.fillStyle = '#ff5a36'
   context.font = '700 58px "Unbounded Variable", system-ui, sans-serif'
   context.fillText(system?.id === 'solar' ? (texts.solar || 'sayyoralar tizimi') : system?.name || '', 540, 1118)
 
-  context.fillStyle = '#4a4f70'
+  context.fillStyle = '#3d3852'
   context.font = '500 29px "Manrope Variable", system-ui, sans-serif'
   wrap(context, summary, 540, 1184, 880, 42, 2)
 
-  context.fillStyle = '#8a8fb0'
+  context.fillStyle = '#6a6380'
   context.font = '600 24px "Manrope Variable", system-ui, sans-serif'
   context.fillText(texts.bottom || 'Yangi yil bilan ✨', 540, 1300)
 

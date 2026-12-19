@@ -278,7 +278,7 @@ export class SpaceEngine {
   // ---------- solar system ----------
   buildSolar() {
     const random = mulberry32(this.options.seed)
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2ff, 1.7))
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xffe6c4, 1.7))
     const light = new THREE.PointLight(0xfff3e2, 2.4, 0, 0)
     this.root.add(light)
 
@@ -342,7 +342,7 @@ export class SpaceEngine {
     }
     const orbit = new THREE.LineLoop(
       new THREE.BufferGeometry().setFromPoints(points),
-      new THREE.LineBasicMaterial({ color: 0x6d6fd8, transparent: true, opacity: 0.12, depthWrite: false }),
+      new THREE.LineBasicMaterial({ color: 0x1d1b3a, transparent: true, opacity: 0.16, depthWrite: false }),
     )
 
     const pivot = new THREE.Group()
@@ -444,7 +444,7 @@ export class SpaceEngine {
         planet.revealAt = null
         planet.holder.scale.setScalar(0.0001)
       }
-      planet.orbit.material.opacity = shown ? 0.32 : 0.1
+      planet.orbit.material.opacity = shown ? 0.26 : 0.1
     })
     if (belt && !this.belt.visible) {
       this.belt.visible = true
@@ -474,7 +474,7 @@ export class SpaceEngine {
     const index = Math.max(0, SOLAR_PLANETS.findIndex((info) => info.id === planetId))
     const info = SOLAR_PLANETS[index]
     this.sunPos.set(-60, 22, 45)
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c2ff, 0.75))
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xffe6c4, 0.75))
     const key = new THREE.DirectionalLight(0xfff3e2, 2.8)
     key.position.copy(this.sunPos)
     this.scene.add(key)
@@ -770,14 +770,14 @@ export class SpaceEngine {
       context.beginPath()
       context.arc(64, 64, 58, 0, Math.PI * 2)
       context.stroke()
-      this.selectRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: toTexture(ringTex), transparent: true, depthTest: false, color: 0xff5fa2 }))
+      this.selectRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: toTexture(ringTex), transparent: true, depthTest: false, color: 0xff5a36 }))
       this.selectRing.renderOrder = 10
       this.scene.add(this.selectRing)
     }
     this.selectRing.visible = index !== null && index !== undefined
     this.planets.forEach((planet, i) => {
-      planet.orbit.material.color.set(i === index ? 0xff5fa2 : 0x6d6fd8)
-      if (planet.revealAt !== null) planet.orbit.material.opacity = i === index ? 0.7 : 0.32
+      planet.orbit.material.color.set(i === index ? 0xff5a36 : 0x1d1b3a)
+      if (planet.revealAt !== null) planet.orbit.material.opacity = i === index ? 0.85 : 0.26
     })
   }
 

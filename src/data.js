@@ -1,12 +1,12 @@
 import { categoriesRu, questionSetsRu, choicesRu } from './data.ru'
 
 export const categories = [
-  { id: 'friends', title: 'Do‘stlar', description: 'Do‘stlaringiz haqida qanchalik bilasiz?', icon: 'handshake', color: '#37D6C5', tint: '#EAFBF8' },
-  { id: 'lover', title: 'Sevgilim', description: 'Sevgan insoningizni qay darajada bilasiz?', icon: 'heart', color: '#FF7897', tint: '#FFF0F4' },
-  { id: 'family', title: 'Oila', description: 'Oilangiz haqidagi qiziqarli savollar', icon: 'home', color: '#F5B84B', tint: '#FFF7E8' },
-  { id: 'colleague', title: 'Hamkasblar', description: 'Ishdagi yaqinlaringizni sinab ko‘ring', icon: 'briefcase', color: '#315FEA', tint: '#EEF2FF' },
-  { id: 'classmate', title: 'Sinfdoshlar', description: 'Maktab xotiralari va do‘stlik', icon: 'graduation', color: '#A99BFF', tint: '#F4F1FF' },
-  { id: 'sport', title: 'Sport', description: 'Sportdagi sheriklaringiz haqida', icon: 'trophy', color: '#20B99A', tint: '#EAF8F4' },
+  { id: 'friends', title: 'Do‘stlar', description: 'Do‘stlaringiz haqida qanchalik bilasiz?', icon: 'handshake', color: '#13A37F', tint: '#DDF3EA' },
+  { id: 'lover', title: 'Sevgilim', description: 'Sevgan insoningizni qay darajada bilasiz?', icon: 'heart', color: '#FF5A36', tint: '#FFE3D9' },
+  { id: 'family', title: 'Oila', description: 'Oilangiz haqidagi qiziqarli savollar', icon: 'home', color: '#F2A900', tint: '#FFF0C7' },
+  { id: 'colleague', title: 'Hamkasblar', description: 'Ishdagi yaqinlaringizni sinab ko‘ring', icon: 'briefcase', color: '#2E4BFF', tint: '#DEE3FF' },
+  { id: 'classmate', title: 'Sinfdoshlar', description: 'Maktab xotiralari va do‘stlik', icon: 'graduation', color: '#E0459B', tint: '#FBDDEC' },
+  { id: 'sport', title: 'Sport', description: 'Sportdagi sheriklaringiz haqida', icon: 'trophy', color: '#0E9CC9', tint: '#D8F0F8' },
 ]
 
 const questionSets = {
