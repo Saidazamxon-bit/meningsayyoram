@@ -26,17 +26,16 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
           <span className="eyebrow"><Sparkles size={12} /> {t('heroEyebrow')}</span>
           <h1>{t('heroTitleA')}<span className="gradient-text">{t('heroTitleB')}</span>{t('heroTitleC')}</h1>
           <p>{t('heroLead')}</p>
-          <Countdown />
         </div>
       </section>
 
-      <section className="block" aria-labelledby="who-title">
+      <section className={`block who-block ${selected ? '' : 'is-waiting'}`} aria-labelledby="who-title">
         <div className="block-head">
           <span className="step-index">01</span>
           <div><h2 id="who-title">{t('whoTitle')}</h2><p>{t('whoLead')}</p></div>
         </div>
         <div className="category-grid">
-          {categories.map((category) => {
+          {categories.map((category, n) => {
             const Icon = iconMap[category.icon]
             const active = selected?.id === category.id
             return (
@@ -44,7 +43,7 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
                 type="button"
                 key={category.id}
                 className={`category-card ${active ? 'is-active' : ''}`}
-                style={{ '--accent': category.color }}
+                style={{ '--accent': category.color, '--n': n }}
                 onClick={() => onSelectCategory(category)}
                 aria-pressed={active}
               >
@@ -63,6 +62,10 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
           <div><h2 id="world-title">{t('worldTitle')}</h2><p>{t('worldLead')}</p></div>
         </div>
         <SystemSelector selectedId={systemId} unlockedIds={unlockedIds} onSelect={onSelectSystem} onPreview={onPreviewSystem} />
+      </section>
+
+      <section className="block">
+        <Countdown />
       </section>
 
       <section className="block how" aria-labelledby="how-title">
