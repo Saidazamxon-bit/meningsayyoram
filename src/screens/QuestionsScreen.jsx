@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, PenLine, Sparkles, X } from 'lucide-react
 import { questionsByCategory } from '../data'
 import { SOLAR_PLANETS, EXTRA_WONDERS } from '../data/planets'
 import SpaceView from '../three/SpaceView'
+import PlanetImage from '../components/PlanetImage'
 import { sound } from '../services/sound'
 
 export function revealState(answers) {
@@ -13,8 +14,7 @@ export function revealState(answers) {
 }
 
 function rewardFor(index) {
-  if (index < 8) return SOLAR_PLANETS[index].name
-  return EXTRA_WONDERS[index - 8].name
+  return index < 8 ? SOLAR_PLANETS[index] : EXTRA_WONDERS[index - 8]
 }
 
 export default function QuestionsScreen({ category, name, answers, setAnswers, systemId, seed, index, setIndex, onBack, onFinish }) {
@@ -87,12 +87,14 @@ export default function QuestionsScreen({ category, name, answers, setAnswers, s
         ))}
       </div>
 
-      <div className="q-stage">
+      <div className="stage q-stage">
         {solar
-          ? <SpaceView mode="solar" revealed={revealed} belt={belt} moon={moon} seed={seed} quality="high" label={`${revealed} ta sayyora paydo bo‘ldi`} />
+          ? <SpaceView mode="solar" labels revealed={revealed} belt={belt} moon={moon} seed={seed} quality="high" label={`${revealed} ta sayyora paydo bo‘ldi`} />
           : <SpaceView mode="world" systemId={systemId} seed={seed} quality="high" label="Shaxsiy olam" />}
         <span className="q-reward">
-          <Sparkles size={12} /> <span>{solar ? <>Bu javob <b>{rewardFor(index)}</b>ni uyg‘otadi</> : <>Javoblar olamga nur qo‘shadi · {answeredCount}/10</>}</span>
+          {solar
+            ? <><PlanetImage id={rewardFor(index).id} color={rewardFor(index).color} size={26} /><span>Bu javobdan <b>{rewardFor(index).name}</b> paydo bo‘ladi</span></>
+            : <><Sparkles size={12} /><span>Javoblar olamga nur qo‘shadi · {answeredCount}/10</span></>}
         </span>
       </div>
 

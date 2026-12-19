@@ -25,8 +25,10 @@ export default function NameScreen({ category, name, setName, systemId, seed, on
         <span className="icon-spacer" />
       </header>
 
-      <div className="name-stage">
-        <SpaceView mode="world" systemId={systemId === 'solar' ? 'nature' : systemId} seed={seed} quality="high" label="Yangi sayyora" />
+      <div className="stage name-stage">
+        {systemId === 'solar'
+          ? <SpaceView mode="planet" planetId="earth" quality="high" label="Yer sayyorasi" />
+          : <SpaceView mode="world" systemId={systemId} seed={seed} quality="high" label="Yangi sayyora" />}
       </div>
 
       <form className="name-card" onSubmit={submit}>

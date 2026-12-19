@@ -15,8 +15,8 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
       </header>
 
       <section className="hero">
-        <div className="hero-stage">
-          <SpaceView mode="solar" cameraPreset="hero" revealed={8} belt moon quality="high" label="Quyosh tizimining jonli 3D ko‘rinishi" />
+        <div className="stage hero-stage">
+          <SpaceView mode="solar" cameraPreset="hero" labels revealed={8} belt moon quality="high" label="Quyosh tizimining jonli 3D ko‘rinishi" />
         </div>
         <div className="hero-copy">
           <span className="eyebrow"><Sparkles size={12} /> Yangi yil sovg‘asi</span>

@@ -42,8 +42,8 @@ export default function App() {
       webApp.ready()
       webApp.expand()
       try {
-        webApp.setHeaderColor?.('#05060f')
-        webApp.setBackgroundColor?.('#05060f')
+        webApp.setHeaderColor?.('#f5f6fc')
+        webApp.setBackgroundColor?.('#f5f6fc')
       } catch { /* older Telegram clients */ }
     }
   }, [])

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Hand, RotateCcw, Share2, Sparkles, Star, X } from 'lucide-react'
 import { questionsByCategory } from '../data'
 import { systems } from '../data/systems'
-import { SOLAR_PLANETS, EXTRA_WONDERS } from '../data/planets'
+import { SOLAR_PLANETS, EXTRA_WONDERS, SUN } from '../data/planets'
+import PlanetImage from '../components/PlanetImage'
 import SpaceView from '../three/SpaceView'
 import { createResultPoster } from '../services/shareService'
 import { iconMap, SoundToggle } from '../components/common'
 import { sound } from '../services/sound'
 
-const PLANET_COLORS = ['#b9b2a6', '#e6c07a', '#4f9be0', '#cd6a42', '#d9b48a', '#e6d29d', '#9fdbe0', '#4a70d6']
 
 const categorySummary = {
   friends: 'do‘stlik', lover: 'muhabbat', family: 'oilaviy mehr',
@@ -47,7 +47,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
     question: question.text,
     answer: answers[index] || '—',
     planet: index < 8 ? SOLAR_PLANETS[index] : EXTRA_WONDERS[index - 8],
-    color: index < 8 ? PLANET_COLORS[index] : index === 8 ? '#a89c8e' : '#d8d6d0',
+    color: index < 8 ? SOLAR_PLANETS[index].color : EXTRA_WONDERS[index - 8].color,
   })), [answers, questions])
 
   const summary = useMemo(() => {
@@ -107,7 +107,9 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
     setPicked(index)
     if (scroll) stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
-  const pickedEntry = picked !== null ? entries[picked] : null
+  const pickedEntry = picked === 'sun'
+    ? { index: -1, sun: true, planet: SUN, color: SUN.color, answer: name, fact: `Quyosh — bu ${name}ning o‘zi. Butun olam uning atrofida aylanadi.` }
+    : picked !== null ? entries[picked] : null
 
   return (
     <main className="screen result">
@@ -121,7 +123,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
         <h1><span className="gradient-text">{name}</span>ning {solar ? 'sayyoralar tizimi' : system.name}</h1>
       </section>
 
-      <section className="result-stage" ref={stageRef}>
+      <section className="stage result-stage" ref={stageRef}>
         <SpaceView
           ref={viewRef}
           mode={solar ? 'solar' : 'world'}
@@ -132,19 +134,20 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
           moon
           interactive
           zoom
+          labels={solar}
           selected={solar ? picked : null}
           onPick={solar ? pick : undefined}
           label={`${name}ning 3D olami`}
         />
-        {solar && !pickedEntry && <span className="stage-hint"><Hand size={13} /> Sayyoraga bosing · aylantiring · kattalashtiring</span>}
+        {solar && !pickedEntry && <span className="stage-hint"><Hand size={13} /> Sayyora nomiga bosing — javobni ko‘ring</span>}
         {pickedEntry && (
           <div className="planet-card" style={{ '--planet': pickedEntry.color }}>
             <button type="button" className="icon-button small" onClick={() => pick(null)} aria-label="Yopish"><X size={14} /></button>
-            <span className="planet-dot" />
+            <PlanetImage id={pickedEntry.planet.id} color={pickedEntry.color} size={64} />
             <div>
-              <small>{pickedEntry.planet.name} · {pickedEntry.index + 1}-javob</small>
+              <small><b>{pickedEntry.planet.name}</b>{pickedEntry.sun ? ' · markaz' : ` · ${pickedEntry.index + 1}-javob`}</small>
               <strong>{pickedEntry.answer}</strong>
-              <p>{pickedEntry.planet.fact}</p>
+              <p>{pickedEntry.sun ? pickedEntry.fact : pickedEntry.planet.fact}</p>
             </div>
           </div>
         )}
@@ -155,15 +158,17 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
       </section>
 
       <section className="legend" aria-labelledby="legend-title">
-        <h2 id="legend-title">{solar ? 'Har bir sayyora — bitta javob' : 'Olamingiz yulduzlari'}</h2>
+        <h2 id="legend-title">{solar ? 'Sayyoralaringiz' : 'Olamingiz yulduzlari'}</h2>
+        {solar && <p className="legend-lead">Har bir sayyora — bitta javobingiz. Bosing, u 3D olamda ko‘rinadi.</p>}
         <ol>
           {entries.map((entry) => (
             <li key={entry.index}>
-              <button type="button" className={`legend-row ${picked === entry.index ? 'is-active' : ''}`} onClick={() => { if (solar && entry.index < 8) pick(entry.index, { scroll: true }) }} style={{ '--planet': entry.color }}>
-                <span className="legend-dot" />
+              <button type="button" className={`legend-row ${picked === entry.index ? 'is-active' : ''}`} onClick={() => { if (solar && entry.index !== 8) pick(entry.index, { scroll: true }) }} style={{ '--planet': entry.color }}>
+                {solar ? <PlanetImage id={entry.planet.id} color={entry.color} size={58} /> : <span className="legend-dot" />}
                 <span className="legend-copy">
-                  <small>{solar ? entry.planet.name : `${entry.index + 1}-yulduz`} · {entry.question}</small>
+                  <span className="legend-name">{solar ? entry.planet.name : `${entry.index + 1}-yulduz`}</span>
                   <strong>{entry.answer}</strong>
+                  <small>{entry.question}</small>
                 </span>
               </button>
             </li>

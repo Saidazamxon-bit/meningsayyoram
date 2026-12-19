@@ -12,7 +12,7 @@ function webglAvailable() {
 
 const SpaceView = forwardRef(function SpaceView({
   mode = 'solar', systemId = 'solar', seed = 7, revealed = 8, belt = true, moon = true,
-  interactive = false, zoom = false, autoRotate = true, quality = 'high', cameraPreset = 'default',
+  interactive = false, zoom = false, autoRotate = true, quality = 'high', cameraPreset = 'default', labels = false, planetId,
   selected = null, onPick, className = '', label,
 }, ref) {
   const hostRef = useRef(null)
@@ -29,7 +29,7 @@ const SpaceView = forwardRef(function SpaceView({
     if (!supported || !hostRef.current) return undefined
     setReady(false)
     const engine = new SpaceEngine(hostRef.current, {
-      mode, systemId, seed, revealed, belt, moon, interactive, zoom, autoRotate, quality, cameraPreset,
+      mode, systemId, seed, revealed, belt, moon, interactive, zoom, autoRotate, quality, cameraPreset, labels, planetId,
       onPick: (index) => pickRef.current?.(index),
       onReady: () => setReady(true),
     })
@@ -40,13 +40,13 @@ const SpaceView = forwardRef(function SpaceView({
     }
     // revealed/belt/moon/selected are pushed live below without rebuilding the scene
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, systemId, seed, interactive, zoom, autoRotate, quality, cameraPreset, supported])
+  }, [mode, systemId, seed, interactive, zoom, autoRotate, quality, cameraPreset, labels, planetId, supported])
 
   useEffect(() => { engineRef.current?.setRevealed(revealed, { belt, moon }) }, [revealed, belt, moon])
   useEffect(() => { engineRef.current?.select(selected) }, [selected])
 
   return (
-    <div className={`space-view ${ready ? 'is-ready' : ''} ${className}`} role="img" aria-label={label}>
+    <div className={`space-view ${mode === 'world' ? `world-${systemId}` : ''} ${ready ? 'is-ready' : ''} ${className}`} role="img" aria-label={label}>
       <div className="space-host" ref={hostRef} />
       {!supported && <div className="space-fallback"><span /></div>}
       {supported && !ready && <div className="space-loader" aria-hidden="true"><span /></div>}

@@ -32,13 +32,13 @@ export async function createResultPoster({ name, system, summary, category, imag
   await document.fonts?.ready
 
   const background = context.createLinearGradient(0, 0, 0, 1350)
-  background.addColorStop(0, '#070a1c')
-  background.addColorStop(0.6, '#0b0b24')
-  background.addColorStop(1, '#04050d')
+  background.addColorStop(0, '#fffaf0')
+  background.addColorStop(0.55, '#f1ecff')
+  background.addColorStop(1, '#e3f0ff')
   context.fillStyle = background
   context.fillRect(0, 0, 1080, 1350)
 
-  const accent = system?.accent || '#7ff5e4'
+  const accent = '#ffc46b'
   const glow = context.createRadialGradient(540, 560, 10, 540, 560, 560)
   glow.addColorStop(0, `${accent}40`)
   glow.addColorStop(1, `${accent}00`)
@@ -49,7 +49,7 @@ export async function createResultPoster({ name, system, summary, category, imag
   for (let i = 0; i < 220; i += 1) {
     const x = (i * 9301 + 49297) % 1080
     const y = (i * 233280 + 1237) % 1350
-    context.fillStyle = `rgba(255,255,255,${0.15 + ((i * 7) % 10) / 20})`
+    context.fillStyle = `rgba(140,120,255,${0.12 + ((i * 7) % 10) / 30})`
     context.fillRect(x, y, i % 9 === 0 ? 2.4 : 1.2, i % 9 === 0 ? 2.4 : 1.2)
   }
 
@@ -64,33 +64,33 @@ export async function createResultPoster({ name, system, summary, category, imag
   }
 
   const fade = context.createLinearGradient(0, 860, 0, 1350)
-  fade.addColorStop(0, 'rgba(5,6,15,0)')
-  fade.addColorStop(0.35, 'rgba(5,6,15,0.92)')
-  fade.addColorStop(1, 'rgba(5,6,15,1)')
+  fade.addColorStop(0, 'rgba(245,246,252,0)')
+  fade.addColorStop(0.35, 'rgba(245,246,252,0.94)')
+  fade.addColorStop(1, 'rgba(245,246,252,1)')
   context.fillStyle = fade
   context.fillRect(0, 860, 1080, 490)
 
   context.textAlign = 'center'
-  context.fillStyle = 'rgba(214,224,255,.75)'
+  context.fillStyle = '#6a5cff'
   context.font = '700 26px "Manrope Variable", system-ui, sans-serif'
   context.fillText(`MENING SAYYORAM  ✦  ${String(category || '').toUpperCase()}`, 540, 96)
 
-  context.fillStyle = '#ffffff'
+  context.fillStyle = '#1c1e3a'
   context.font = '700 70px "Unbounded Variable", system-ui, sans-serif'
   context.fillText(`${name}ning`, 540, 1040)
   const title = context.createLinearGradient(240, 0, 840, 0)
-  title.addColorStop(0, '#7ff5e4')
-  title.addColorStop(0.5, '#b7a8ff')
-  title.addColorStop(1, '#ff9ad5')
+  title.addColorStop(0, '#6a5cff')
+  title.addColorStop(0.5, '#a35cff')
+  title.addColorStop(1, '#ff5fa2')
   context.fillStyle = title
   context.font = '700 58px "Unbounded Variable", system-ui, sans-serif'
   context.fillText(system?.id === 'solar' ? 'sayyoralar tizimi' : system?.name || '', 540, 1118)
 
-  context.fillStyle = 'rgba(218,226,245,.86)'
+  context.fillStyle = '#4a4f70'
   context.font = '500 29px "Manrope Variable", system-ui, sans-serif'
   wrap(context, summary, 540, 1184, 880, 42, 2)
 
-  context.fillStyle = 'rgba(160,175,215,.8)'
+  context.fillStyle = '#8a8fb0'
   context.font = '600 24px "Manrope Variable", system-ui, sans-serif'
   context.fillText('Yangi yil bilan ✨', 540, 1300)
 
