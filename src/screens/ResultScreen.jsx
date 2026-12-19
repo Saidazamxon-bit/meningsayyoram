@@ -6,7 +6,8 @@ import { systems } from '../data/systems'
 import { SOLAR_PLANETS, EXTRA_WONDERS, SUN, planetText } from '../data/planets'
 import PlanetImage from '../components/PlanetImage'
 import SpaceView from '../three/SpaceView'
-import { createResultPoster, createStoryImage } from '../services/shareService'
+import { createShareImage } from '../services/shareService'
+import { planetArt } from '../three/thumbnails'
 import { iconMap, SoundToggle } from '../components/common'
 import { sound } from '../services/sound'
 
@@ -71,9 +72,16 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
     setTimeout(() => setToast(''), 2600)
   }
 
-  const buildPoster = () => createResultPoster({
-    name, system, summary, category: categoryTitle, image: viewRef.current?.snapshot(),
-    texts: { top: t('posterTop'), name: t('posterName', { name }), solar: t('posterSolar'), bottom: t('posterBottom') },
+  const buildImage = (format) => createShareImage({
+    format,
+    name,
+    subtitle: solar ? t('posterSub') : t('posterSubWorld', { world: system.name }),
+    badge: `${t('posterTop')}  ✦  ${String(categoryTitle || '').toUpperCase()}`,
+    items: entries.map((entry) => ({ id: entry.planet.id, name: entry.planet.name, answer: entry.answer, color: entry.color })),
+    solar,
+    snapshot: viewRef.current?.snapshot(),
+    art: planetArt,
+    texts: { cta: t('storyCta'), link: window.location.host },
   })
 
   // Share sheet with the file where the browser allows it (opens Instagram/Telegram on phones), else download.
@@ -94,7 +102,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
     sound.tap()
     setBusy(true)
     try {
-      await deliverFile(await buildPoster(), system.id)
+      await deliverFile(await buildImage('post'), system.id)
       flash(t('posterReady'))
     } catch (error) {
       if (error?.name !== 'AbortError') flash(t('posterFail'))
@@ -108,7 +116,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
     sound.tap()
     setBusy(true)
     try {
-      const story = await createStoryImage({ posterFile: await buildPoster(), texts: { top: 'Mening Sayyoram', cta: t('storyCta'), link: window.location.host } })
+      const story = await buildImage('story')
       await deliverFile(story, 'story')
       flash(t('storyReady'))
     } catch (error) {

@@ -40,3 +40,8 @@ export function worldThumbnail(systemId) {
 export function planetPortrait(planetId) {
   return still(`planet:${planetId}`, { mode: 'planet', planetId, quality: 'low', autoRotate: false }, planetId === 'saturn' ? [320, 220] : [220, 220])
 }
+
+// Larger, high-quality still for share images.
+export function planetArt(planetId) {
+  return still(`art:${planetId}`, { mode: 'planet', planetId, quality: 'high', autoRotate: false }, planetId === 'saturn' ? [600, 420] : [420, 420])
+}
