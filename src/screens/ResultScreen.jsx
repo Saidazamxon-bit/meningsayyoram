@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Hand, RotateCcw, Share2, Sparkles, Star, X } from 'lucide-react'
+import { Download, Hand, ImageDown, Link2, PenLine, RotateCcw, Send, Share2, Sparkles, Star, X } from 'lucide-react'
 import { getQuestions, localizeCategory } from '../data'
 import { useLang, LangToggle } from '../i18n'
 import { systems } from '../data/systems'
 import { SOLAR_PLANETS, EXTRA_WONDERS, SUN, planetText } from '../data/planets'
 import PlanetImage from '../components/PlanetImage'
 import SpaceView from '../three/SpaceView'
-import { createResultPoster } from '../services/shareService'
+import { createResultPoster, createStoryImage } from '../services/shareService'
 import { iconMap, SoundToggle } from '../components/common'
 import { sound } from '../services/sound'
 
@@ -27,11 +27,13 @@ export function CreatingScreen({ name, onDone }) {
   )
 }
 
-export default function ResultScreen({ name, category, answers, systemId, seed, onRestart, sound: soundOn, setSound }) {
+export default function ResultScreen({ name, category, answers, systemId, seed, onRestart, onEditAnswers, justCreated = false, onShareSeen, sound: soundOn, setSound }) {
   const { lang, t } = useLang()
   const [toast, setToast] = useState('')
   const [picked, setPicked] = useState(null)
   const [confirmRestart, setConfirmRestart] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
   const viewRef = useRef(null)
   const Icon = iconMap[category.icon]
   const system = systems.find((item) => item.id === systemId) || systems[0]
@@ -41,6 +43,13 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
   const titleParts = t(solar ? 'resultSolar' : 'resultWorld', { name: '\u0000', world: system.name }).split('\u0000')
 
   useEffect(() => { sound.finale() }, [])
+
+  // Right after creation, offer sharing once the 3D world has had a moment to show itself.
+  useEffect(() => {
+    if (!justCreated) return undefined
+    const timer = setTimeout(() => { setShareOpen(true); onShareSeen?.() }, 2600)
+    return () => clearTimeout(timer)
+  }, [justCreated, onShareSeen])
 
   const entries = useMemo(() => questions.map((question, index) => ({
     index,
@@ -62,23 +71,61 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
     setTimeout(() => setToast(''), 2600)
   }
 
+  const buildPoster = () => createResultPoster({
+    name, system, summary, category: categoryTitle, image: viewRef.current?.snapshot(),
+    texts: { top: t('posterTop'), name: t('posterName', { name }), solar: t('posterSolar'), bottom: t('posterBottom') },
+  })
+
+  // Share sheet with the file where the browser allows it (opens Instagram/Telegram on phones), else download.
+  const deliverFile = async (file, suffix) => {
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: t('shareTitleOf', { name }) })
+    else {
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${name}-${suffix}-mening-sayyoram.png`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+  }
+
   const savePoster = async () => {
+    if (busy) return
     sound.tap()
+    setBusy(true)
     try {
-      const image = viewRef.current?.snapshot()
-      const file = await createResultPoster({ name, system, summary, category: categoryTitle, image, texts: { top: t('posterTop'), name: t('posterName', { name }), solar: t('posterSolar'), bottom: t('posterBottom') } })
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: t('shareTitleOf', { name }) })
-      else {
-        const url = URL.createObjectURL(file)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `${name}-${system.id}-mening-sayyoram.png`
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-      }
+      await deliverFile(await buildPoster(), system.id)
       flash(t('posterReady'))
     } catch (error) {
       if (error?.name !== 'AbortError') flash(t('posterFail'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveStory = async () => {
+    if (busy) return
+    sound.tap()
+    setBusy(true)
+    try {
+      const story = await createStoryImage({ posterFile: await buildPoster(), texts: { top: 'Mening Sayyoram', cta: t('storyCta'), link: window.location.host } })
+      await deliverFile(story, 'story')
+      flash(t('storyReady'))
+    } catch (error) {
+      if (error?.name !== 'AbortError') flash(t('posterFail'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copyLink = async () => {
+    sound.tap()
+    const url = window.location.origin
+    try {
+      await navigator.clipboard.writeText(`${t('shareText', { name })} ${url}`)
+      flash(t('linkCopied'))
+    } catch {
+      flash(t('shareFail'))
     }
   }
 
@@ -182,14 +229,38 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
         <p>{t('wish')}</p>
       </section>
 
+      <nav className="result-links">
+        <button type="button" onClick={() => { sound.tap(); onEditAnswers?.() }}><PenLine size={16} /> {t('editAnswers')}</button>
+        <button type="button" onClick={() => setConfirmRestart(true)}><RotateCcw size={16} /> {t('newWorld')}</button>
+      </nav>
+
       <div className="dock">
         <div className="dock-inner result-dock">
-          <button type="button" className="btn btn-primary" onClick={share}><Share2 size={17} /> {t('share')}</button>
-          <button type="button" className="icon-button big" onClick={savePoster} aria-label={t('savePoster')} title={t('savePoster')}><Download size={18} /></button>
-          <button type="button" className="icon-button big" onClick={() => setConfirmRestart(true)} aria-label={t('restart')} title={t('restart')}><RotateCcw size={18} /></button>
+          <button type="button" className="btn btn-primary" onClick={() => { sound.tap(); setShareOpen(true) }}><Share2 size={17} /> {t('share')}</button>
+          <button type="button" className="icon-button big" onClick={savePoster} disabled={busy} aria-label={t('savePoster')} title={t('savePoster')}><Download size={18} /></button>
         </div>
         {toast && <span className="toast" role="status">{toast}</span>}
       </div>
+
+      {shareOpen && (
+        <div className="sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShareOpen(false) }}>
+          <section className="sheet share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-title">
+            <span className="sheet-grip" />
+            <span className="share-badge" aria-hidden="true"><Star size={30} fill="currentColor" /></span>
+            <h2 id="share-title">{t('readyTitle')}</h2>
+            <p>{t('readyLead', { name })}</p>
+            <div className="sheet-actions">
+              <button type="button" className="btn btn-primary" onClick={share}><Send size={18} /> {t('shareFriends')}</button>
+              <button type="button" className="btn btn-story" onClick={saveStory} disabled={busy}>
+                <ImageDown size={18} />
+                <span className="btn-stack"><b>{t('shareStory')}</b><small>{t('storyHint')}</small></span>
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={copyLink}><Link2 size={18} /> {t('copyLink')}</button>
+            </div>
+            <button type="button" className="text-link" onClick={() => setShareOpen(false)}>{t('later')}</button>
+          </section>
+        </div>
+      )}
 
       {confirmRestart && (
         <div className="sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmRestart(false) }}>

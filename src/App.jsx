@@ -157,7 +157,10 @@ export default function App() {
     setQuestionIndex(0)
   }
 
-  const finishCreating = useCallback(() => setScreen('result'), [])
+  const [justCreated, setJustCreated] = useState(false)
+  const finishCreating = useCallback(() => { setJustCreated(true); setScreen('result') }, [])
+  const shareSeen = useCallback(() => setJustCreated(false), [])
+  const editAnswers = () => { setQuestionIndex(0); setScreen('questions') }
 
   return (
     <LangContext.Provider value={langValue}>
@@ -183,7 +186,7 @@ export default function App() {
       )}
       {screen === 'creating' && <CreatingScreen name={name} onDone={finishCreating} />}
       {screen === 'result' && selected && (
-        <ResultScreen name={name} category={selected} answers={answers} systemId={systemId} seed={seed} onRestart={restart} sound={sound} setSound={setSound} />
+        <ResultScreen name={name} category={selected} answers={answers} systemId={systemId} seed={seed} onRestart={restart} onEditAnswers={editAnswers} justCreated={justCreated} onShareSeen={shareSeen} sound={sound} setSound={setSound} />
       )}
       <PremiumModal
         system={previewSystem}

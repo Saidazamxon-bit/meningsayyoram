@@ -845,6 +845,23 @@
   animation: card-up 0.35s var(--ease) both;
 }
 
+.result-links { display: grid; justify-items: center; gap: 4px; margin-top: 18px; }
+.result-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.result-links button:last-child { color: var(--muted); }
+
 /* ============ sheet / modal ============ */
 .sheet-backdrop {
   position: fixed;
@@ -923,3 +940,27 @@
   .category-card { min-height: 88px; }
   .category-copy strong { font-size: 12.5px; }
 }
+
+/* ============ share sheet ============ */
+.share-sheet { display: grid; justify-items: center; gap: 10px; padding: 30px 22px calc(18px + var(--safe-bottom)); text-align: center; }
+.share-sheet h2 { font-family: var(--display); font-size: 25px; font-weight: 700; letter-spacing: -0.03em; }
+.share-sheet > p { max-width: 34ch; color: var(--muted); font-size: 14.5px; }
+.share-sheet .sheet-actions { width: 100%; }
+.share-badge {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 4px;
+  border: var(--border);
+  border-radius: 22px;
+  background: var(--sun);
+  box-shadow: var(--shadow);
+  color: var(--tomato);
+  animation: badge-pop 0.6s var(--ease) both 0.15s;
+}
+@keyframes badge-pop { from { transform: scale(0.4) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.btn-story { min-height: 62px; background: var(--brand); color: #fff; }
+.btn-stack { display: grid; text-align: left; line-height: 1.2; }
+.btn-stack small { font-size: 11.5px; font-weight: 700; opacity: 0.85; }
+.text-link { margin-top: 2px; padding: 8px 14px; border: 0; background: none; color: var(--muted); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }

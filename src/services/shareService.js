@@ -12,9 +12,9 @@ function wrap(context, text, x, y, maxWidth, lineHeight, maxLines) {
   for (const word of words) {
     const test = line ? `${line} ${word}` : word
     if (context.measureText(test).width > maxWidth && line) {
-      context.fillText(line, x, y)
       lines += 1
-      if (lines >= maxLines) return
+      if (lines >= maxLines) { context.fillText(`${line}…`, x, y); return }
+      context.fillText(line, x, y)
       line = word
       y += lineHeight
     } else line = test
@@ -94,4 +94,61 @@ export async function createResultPoster({ name, system, summary, category, imag
 
   const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => (result ? resolve(result) : reject(new Error('Rasmni yaratib bo‘lmadi.'))), 'image/png'))
   return new File([blob], 'mening-sayyoram-poster.png', { type: 'image/png' })
+}
+
+// 1080×1920 story frame (Instagram / Telegram stories) around the square-ish poster.
+export async function createStoryImage({ posterFile, texts = {} }) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = 1920
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Story tayyorlanmadi.')
+  await document.fonts?.ready
+
+  context.fillStyle = '#ffc93c'
+  context.fillRect(0, 0, 1080, 1920)
+  context.fillStyle = 'rgba(29,27,58,0.12)'
+  for (let y = 12; y < 1920; y += 36) for (let x = 12; x < 1080; x += 36) context.fillRect(x, y, 3, 3)
+
+  const url = URL.createObjectURL(posterFile)
+  try {
+    const poster = await loadImage(url)
+    const width = 960
+    const height = (poster.height / poster.width) * width
+    const x = 54
+    const y = 236
+    context.fillStyle = '#1d1b3a'
+    context.fillRect(x + 16, y + 16, width, height)
+    context.drawImage(poster, x, y, width, height)
+    context.lineWidth = 6
+    context.strokeStyle = '#1d1b3a'
+    context.strokeRect(x, y, width, height)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+
+  context.textAlign = 'center'
+  context.fillStyle = '#1d1b3a'
+  context.font = '700 54px "Unbounded Variable", system-ui, sans-serif'
+  context.fillText(texts.top || 'Mening Sayyoram', 540, 160)
+
+  // call-to-action pill
+  const cta = texts.cta || 'Sen ham yarat'
+  context.font = '800 44px "Manrope Variable", system-ui, sans-serif'
+  const pillWidth = Math.min(980, context.measureText(cta).width + 120)
+  const px = 540 - pillWidth / 2
+  context.fillStyle = '#1d1b3a'
+  context.fillRect(px + 10, 1546, pillWidth, 110)
+  context.fillStyle = '#ff5a36'
+  context.fillRect(px, 1536, pillWidth, 110)
+  context.lineWidth = 5
+  context.strokeRect(px, 1536, pillWidth, 110)
+  context.fillStyle = '#ffffff'
+  context.fillText(cta, 540, 1608)
+  context.fillStyle = '#1d1b3a'
+  context.font = '700 34px "Manrope Variable", system-ui, sans-serif'
+  context.fillText(texts.link || window.location.host, 540, 1720)
+
+  const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => (result ? resolve(result) : reject(new Error('Rasmni yaratib bo‘lmadi.'))), 'image/png'))
+  return new File([blob], 'mening-sayyoram-story.png', { type: 'image/png' })
 }
