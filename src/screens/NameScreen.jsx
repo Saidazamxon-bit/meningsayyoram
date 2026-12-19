@@ -4,26 +4,19 @@ import { iconMap } from '../components/common'
 import { localizeCategory } from '../data'
 import { useLang, LangToggle } from '../i18n'
 
-const suggestionsByLang = { uz: {
-  friends: ['Do‘stim', 'Jo‘ram', 'Qadrdonim'],
-  lover: ['Azizim', 'Jonim', 'Yorim'],
-  family: ['Onajonim', 'Dadajonim', 'Opajonim', 'Akajonim'],
-  colleague: ['Hamkasbim', 'Ustozim', 'Jamoam'],
-  classmate: ['Sinfdoshim', 'Partadoshim'],
-  sport: ['Sherigim', 'Sardorim', 'Murabbiyim'],
-}, ru: {
-  friends: ['Друг', 'Дружище', 'Лучший друг'],
-  lover: ['Любимая', 'Любимый', 'Солнышко'],
-  family: ['Мама', 'Папа', 'Сестра', 'Брат'],
-  colleague: ['Коллега', 'Наставник', 'Команда'],
-  classmate: ['Одноклассник', 'Сосед по парте'],
-  sport: ['Напарник', 'Капитан', 'Тренер'],
-} }
+// Offer the Telegram profile name as a one-tap choice when the app runs inside Telegram.
+function telegramNames() {
+  const user = window.Telegram?.WebApp?.initDataUnsafe?.user
+  if (!user) return []
+  const first = (user.first_name || '').trim()
+  const full = [first, (user.last_name || '').trim()].filter(Boolean).join(' ')
+  return [...new Set([first, full].filter((item) => item && item.length <= 24))]
+}
 
 export default function NameScreen({ category, name, setName, systemId, seed, onBack, onContinue }) {
   const { lang, t } = useLang()
   const local = localizeCategory(category, lang)
-  const suggestions = suggestionsByLang[lang] || suggestionsByLang.uz
+  const suggestions = telegramNames()
   const Icon = iconMap[category.icon]
   const submit = (event) => {
     event.preventDefault()
@@ -53,17 +46,17 @@ export default function NameScreen({ category, name, setName, systemId, seed, on
             value={name}
             onChange={(event) => setName(event.target.value.slice(0, 24))}
             placeholder={t('namePlaceholder')}
-            autoComplete="off"
+            autoComplete="given-name"
             enterKeyHint="next"
             autoFocus
           />
           <span className="field-count">{name.length}/24</span>
         </label>
-        <div className="suggestions">
-          {(suggestions[category.id] || []).map((item) => (
+        {suggestions.length > 0 && <div className="suggestions">
+          {suggestions.map((item) => (
             <button type="button" key={item} className={`suggestion ${name === item ? 'is-active' : ''}`} onClick={() => setName(item)}>{item}</button>
           ))}
-        </div>
+        </div>}
         <button type="submit" className="btn btn-primary btn-block" disabled={!name.trim()}>
           {t('toQuestions')} <ArrowRight size={18} />
         </button>
