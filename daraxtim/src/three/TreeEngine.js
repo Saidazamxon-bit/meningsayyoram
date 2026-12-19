@@ -9,12 +9,12 @@ const UP = new THREE.Vector3(0, 1, 0)
 
 // Look of each tree style.
 export const LOOKS = {
-  classic: { bark: '#6e4f38', foliage: 'leaf', leaves: ['#4f8f32', '#5fa23a', '#3f7a2a', '#6fae45', '#87bb4e'], grass: ['#5f9a3a', '#78b04a', '#4c8530'], ground: '#6c9e43', soil: '#7a5a3c', flowers: ['#ffd84d', '#ffffff', '#ff9fb8'] },
-  sakura: { bark: '#4a352f', foliage: 'blossom', leaves: ['#ffd1dc', '#ffc0d0', '#ffe4ea', '#f9a8bf', '#fff0f3'], grass: ['#7fb357', '#93c266', '#6aa046'], ground: '#86b85a', soil: '#7a5a3c', flowers: ['#ffffff', '#ffc0d0'], particles: { type: 'petal', color: '#ffb3c6', count: 110, size: 0.16 } },
-  archa: { conifer: true, bark: '#5a4030', leaves: ['#3a7d4f', '#2f6e45', '#448a58', '#2a6040'], snowy: true, ground: '#f3f6fb', soil: '#8a8f99', particles: { type: 'snow', color: '#ffffff', count: 220, size: 0.12 } },
-  kuz: { bark: '#5e4330', foliage: 'leaf', leaves: ['#e8892c', '#f0a531', '#d4552a', '#c43d25', '#f5c542', '#b8772e'], grass: ['#9a9a4a', '#b0a557', '#868a3e'], ground: '#a39a52', soil: '#7a5a3c', fallen: true, flowers: [], particles: { type: 'leaf', color: '#e9782a', count: 70, size: 0.2 } },
-  oltin: { bark: '#6b4a2a', foliage: 'leaf', leaves: ['#ffd54a', '#f5c030', '#ffe27a', '#e0a91c'], metal: true, grass: ['#7aa847', '#8fbb55', '#6a9a3c'], ground: '#7fae4c', soil: '#7a5a3c', flowers: ['#fff1a8'], particles: { type: 'spark', color: '#fff3b0', count: 90, size: 0.12 } },
-  tun: { bark: '#3f3446', foliage: 'leaf', leaves: ['#2f6b5a', '#3a7d68', '#24584a', '#468f77'], grass: ['#2f5e48', '#3a6e55', '#264f3c'], ground: '#2e5a45', soil: '#3a3148', night: true, flowers: ['#9ff0e0'], particles: { type: 'firefly', color: '#ffe27a', count: 60, size: 0.18 } },
+  classic: { crown: 'round', bark: '#6e4f38', foliage: 'leaf', leaves: ['#4f8f32', '#5fa23a', '#3f7a2a', '#6fae45', '#87bb4e'], grass: ['#5f9a3a', '#78b04a', '#4c8530'], ground: '#6c9e43', soil: '#7a5a3c', flowers: ['#ffd84d', '#ffffff', '#ff9fb8', '#b48cff'], butterflies: true },
+  sakura: { crown: 'umbrella', bark: '#3e2c28', foliage: 'blossom', cardSize: 0.95, leaves: ['#ffd1dc', '#ffc0d0', '#ffe4ea', '#f9a8bf', '#fff0f3'], grass: ['#7fb357', '#93c266', '#6aa046'], ground: '#86b85a', soil: '#7a5a3c', fallen: 'petal', flowers: ['#ffffff', '#ffc0d0'], particles: { type: 'petal', color: '#ffb3c6', count: 130, size: 0.15 } },
+  archa: { conifer: true, bark: '#4f3828', leaves: ['#2f7a4a', '#286b42', '#358752', '#23603c'], snowy: true, ground: '#f3f6fb', soil: '#8a93a6', particles: { type: 'snow', color: '#ffffff', count: 240, size: 0.11 } },
+  kuz: { crown: 'oval', bark: '#4e3828', foliage: 'maple', density: 0.8, leaves: ['#e8892c', '#f0a531', '#d4552a', '#c43d25', '#f5c542', '#b8772e'], grass: ['#9a9a4a', '#b0a557', '#868a3e'], ground: '#a39a52', soil: '#7a5a3c', fallen: 'leaf', flowers: [], particles: { type: 'leaf', color: '#e9782a', count: 70, size: 0.2 } },
+  oltin: { crown: 'fan', bark: '#5e4426', foliage: 'fan', cardSize: 0.9, leaves: ['#ffd54a', '#f5c030', '#ffe27a', '#e8b425'], leafGlow: '#3a2a00', metal: true, halo: true, grass: ['#7aa847', '#8fbb55', '#6a9a3c'], ground: '#7fae4c', soil: '#7a5a3c', fallen: 'fan', flowers: ['#fff1a8', '#ffd54a'], particles: { type: 'spark', color: '#fff3b0', count: 110, size: 0.12 } },
+  tun: { crown: 'round', bark: '#3a3040', foliage: 'leaf', leaves: ['#2f7a68', '#3a8d78', '#256656', '#4aa08a'], leafGlow: '#0b3a30', lanterns: true, grass: ['#2f5e48', '#3a6e55', '#264f3c'], ground: '#2e5a45', soil: '#3a3148', night: true, flowers: ['#9ff0e0', '#c9a8ff'], particles: { type: 'firefly', color: '#ffe27a', count: 70, size: 0.2 } },
 }
 
 // ---------- canvas textures ----------
@@ -133,6 +133,93 @@ function needleTexture() {
     ctx.strokeStyle = '#8a7a6a'
     ctx.lineWidth = 4
     ctx.beginPath(); ctx.moveTo(4, 64); ctx.lineTo(250, 64); ctx.stroke()
+  })
+}
+
+// Maple-like five-lobed leaves for autumn.
+function mapleTexture() {
+  return canvasTexture('maple', 256, 256, (ctx) => {
+    const random = mulberry32(13)
+    ctx.strokeStyle = '#6a5040'
+    ctx.lineWidth = 3
+    ctx.beginPath(); ctx.moveTo(128, 250); ctx.quadraticCurveTo(124, 170, 130, 90); ctx.stroke()
+    for (let i = 0; i < 8; i += 1) {
+      const x = 70 + random() * 120
+      const y = 60 + random() * 150
+      const size = 34 + random() * 16
+      const shade = 190 + Math.floor(random() * 60)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate((random() - 0.5) * 1.4)
+      ctx.fillStyle = `rgb(${shade},${shade},${shade})`
+      ctx.beginPath()
+      for (let k = 0; k <= 10; k += 1) {
+        const a = -Math.PI / 2 + (k / 10) * Math.PI * 2
+        const lobe = k % 2 === 0 ? (k === 4 || k === 6 ? 0.75 : 1) * size : size * 0.42
+        ctx.lineTo(Math.cos(a) * lobe, Math.sin(a) * lobe)
+      }
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(80,60,40,0.45)'
+      ctx.lineWidth = 1.2
+      for (let k = 0; k < 5; k += 1) {
+        const a = -Math.PI / 2 + (k / 5) * Math.PI * 2
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * size * 0.8, Math.sin(a) * size * 0.8); ctx.stroke()
+      }
+      ctx.restore()
+    }
+  })
+}
+
+// Fan-shaped ginkgo leaves for the golden tree.
+function ginkgoTexture() {
+  return canvasTexture('ginkgo', 256, 256, (ctx) => {
+    const random = mulberry32(31)
+    ctx.strokeStyle = '#6a5030'
+    ctx.lineWidth = 3
+    ctx.beginPath(); ctx.moveTo(128, 250); ctx.quadraticCurveTo(132, 170, 126, 90); ctx.stroke()
+    for (let i = 0; i < 12; i += 1) {
+      const x = 60 + random() * 136
+      const y = 50 + random() * 165
+      const size = 26 + random() * 14
+      const shade = 200 + Math.floor(random() * 55)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(Math.PI + (random() - 0.5) * 1.6)
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, size * 1.6)
+      g.addColorStop(0, `rgb(${shade - 50},${shade - 50},${shade - 50})`)
+      g.addColorStop(1, `rgb(${shade},${shade},${shade})`)
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.arc(0, 0, size * 1.5, -0.6 - Math.PI / 2 + Math.PI, 0.6 - Math.PI / 2 + Math.PI)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(90,70,30,0.3)'
+      ctx.lineWidth = 0.8
+      for (let k = -4; k <= 4; k += 1) {
+        const a = Math.PI / 2 + k * 0.13
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * size * 1.45, Math.sin(a) * size * 1.45); ctx.stroke()
+      }
+      ctx.restore()
+    }
+  })
+}
+
+// A single sakura petal for the ground.
+function petalTexture() {
+  return canvasTexture('petal', 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 40, 2, 32, 32, 30)
+    g.addColorStop(0, '#ff9fba')
+    g.addColorStop(1, '#fff0f4')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(32, 60)
+    ctx.bezierCurveTo(4, 40, 10, 6, 26, 6)
+    ctx.lineTo(32, 14)
+    ctx.lineTo(38, 6)
+    ctx.bezierCurveTo(54, 6, 60, 40, 32, 60)
+    ctx.fill()
   })
 }
 
@@ -469,8 +556,8 @@ export class TreeEngine {
 
   addLights() {
     const night = this.look.night
-    this.scene.add(new THREE.HemisphereLight(night ? 0x8fa6ff : 0xd8ecff, night ? 0x1f2a30 : 0x6d7f45, night ? 0.7 : 1.15))
-    const sun = new THREE.DirectionalLight(night ? 0xbfd0ff : 0xfff1d6, night ? 1.4 : 2.7)
+    this.scene.add(new THREE.HemisphereLight(night ? 0x8fa6ff : 0xd8ecff, night ? 0x24304a : 0x6d7f45, night ? 0.95 : 1.15))
+    const sun = new THREE.DirectionalLight(night ? 0xc4d4ff : 0xfff1d6, night ? 1.7 : 2.7)
     sun.position.set(6, 12, 6)
     sun.castShadow = this.renderer.shadowMap.enabled
     sun.shadow.mapSize.set(this.high ? 2048 : 1024, this.high ? 2048 : 1024)
@@ -500,7 +587,7 @@ export class TreeEngine {
     FRUITS.forEach((fruit, index) => {
       const holder = new THREE.Group()
       const mesh = fruitMesh(fruit, this.look.metal)
-      mesh.scale.setScalar(1.25)
+      mesh.scale.setScalar(this.look.conifer ? 1.25 : 1.45)
       mesh.traverse((child) => { if (child.isMesh) child.userData.fruitIndex = index })
       holder.add(mesh)
       holder.position.copy(this.anchors[index])
@@ -566,22 +653,61 @@ export class TreeEngine {
       this.garden.add(grass)
     }
 
-    // fallen leaves for autumn
+    // fallen leaves / petals on the ground
     if (look.fallen) {
-      const count = this.high ? 260 : 120
-      const material = new THREE.MeshStandardMaterial({ map: leafClusterTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
-      const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.4, 0.4), material, count)
+      const petals = look.fallen === 'petal'
+      const count = (this.high ? 1 : 0.5) * (petals ? 420 : 260)
+      const map = petals ? petalTexture() : look.fallen === 'fan' ? ginkgoTexture() : mapleTexture()
+      const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
+      const size = petals ? 0.1 : 0.42
+      const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size), material, Math.round(count))
       const m = new THREE.Matrix4()
       const color = new THREE.Color()
-      for (let i = 0; i < count; i += 1) {
+      for (let i = 0; i < leaves.count; i += 1) {
         const a = random() * Math.PI * 2
-        const r = 0.5 + Math.pow(random(), 0.7) * 3.4
-        m.compose(new THREE.Vector3(Math.cos(a) * r, 0.03 + random() * 0.03, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (random() - 0.5) * 0.3, 0, random() * 6.3)), new THREE.Vector3(1, 1, 1).multiplyScalar(0.7 + random() * 0.5))
+        const r = 0.4 + Math.pow(random(), petals ? 0.9 : 0.7) * 3.6
+        m.compose(new THREE.Vector3(Math.cos(a) * r, 0.04 + random() * 0.05, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (random() - 0.5) * 0.4, 0, random() * 6.3)), new THREE.Vector3(1, 1, 1).multiplyScalar(0.7 + random() * 0.6))
         leaves.setMatrixAt(i, m)
-        leaves.setColorAt(i, color.set(look.leaves[Math.floor(random() * look.leaves.length)]))
+        leaves.setColorAt(i, petals ? color.set('#ffffff') : color.set(look.leaves[Math.floor(random() * look.leaves.length)]))
       }
       leaves.receiveShadow = true
       this.garden.add(leaves)
+    }
+
+    // snow drifts
+    if (look.snowy) {
+      const snowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, emissive: '#e6eeff', emissiveIntensity: 0.12 })
+      for (let i = 0; i < 16; i += 1) {
+        const a = random() * Math.PI * 2
+        const r = 1.2 + random() * 2.8
+        const drift = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), snowMat)
+        const w = 0.35 + random() * 0.5
+        drift.scale.set(w, 0.12 + random() * 0.12, w * (0.6 + random() * 0.4))
+        drift.position.set(Math.cos(a) * r, 0, Math.sin(a) * r)
+        drift.rotation.y = random() * Math.PI
+        drift.receiveShadow = true
+        this.garden.add(drift)
+      }
+    }
+
+    // butterflies over the spring garden
+    if (look.butterflies) {
+      this.butterflies = []
+      const colors = ['#ffcf3d', '#ffffff', '#ff9fb8']
+      for (let i = 0; i < 4; i += 1) {
+        const group = new THREE.Group()
+        const mat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], side: THREE.DoubleSide, roughness: 0.6 })
+        const wingGeo = new THREE.CircleGeometry(0.09, 12)
+        const left = new THREE.Mesh(wingGeo, mat)
+        const right = new THREE.Mesh(wingGeo, mat)
+        left.position.x = -0.08
+        right.position.x = 0.08
+        const lp = new THREE.Group(); lp.add(left)
+        const rp = new THREE.Group(); rp.add(right)
+        group.add(lp, rp)
+        this.garden.add(group)
+        this.butterflies.push({ group, lp, rp, phase: random() * 6, radius: 2 + random() * 1.6, height: 1 + random() * 1.8, speed: 0.25 + random() * 0.2 })
+      }
     }
 
     // flowers and stones
@@ -624,182 +750,315 @@ export class TreeEngine {
     }
   }
 
-  // Broadleaf tree: recursive bending branches, leaf-cluster cards at the outer twigs.
-  buildBroadleaf(random) {
-    const barkParts = []
-    const twigs = []
-    const maxLevel = 4
-    const grow = (start, dir, length, radius, level) => {
-      const points = [start.clone()]
-      const d = dir.clone()
-      const p = start.clone()
-      const steps = level === 0 ? 5 : 4
-      for (let k = 0; k < steps; k += 1) {
-        d.add(new THREE.Vector3((random() - 0.5) * 0.35, (random() - 0.3) * 0.2 + (level > 1 ? 0.06 : 0), (random() - 0.5) * 0.35)).normalize()
-        p.addScaledVector(d, length / steps)
-        points.push(p.clone())
-      }
-      const endRadius = radius * (level === 0 ? 0.55 : 0.5)
-      barkParts.push(taperedTube(points, radius, endRadius, level < 2 ? 12 : level < 3 ? 7 : 5))
-      if (level >= maxLevel - 1) twigs.push({ points, level })
-      if (level === maxLevel) return
-      const count = level === 0 ? 5 : level === 1 ? 3 : level === 2 ? 3 : 2
+  // Broadleaf tree. The crown is a cluster of overlapping "lumps" (spheres);
+  // main limbs grow from the trunk into each lump, and leaf cards cover the
+  // outer surface of the cluster. Each style has its own crown shape.
+  crownLumps(random) {
+    const kind = this.look.crown || 'round'
+    const lumps = []
+    const ring = (n, dist, y0, y1, r0, r1, center) => {
       const offset = random() * Math.PI * 2
-      const curve = new THREE.CatmullRomCurve3(points)
-      for (let i = 0; i < count; i += 1) {
-        const leader = level === 0 && i === count - 1
-        const t = leader ? 1 : level === 0 ? 0.5 + (i / count) * 0.45 : 0.3 + random() * 0.6
-        const origin = curve.getPointAt(Math.min(1, t))
-        const az = offset + (i / count) * Math.PI * 2 + (random() - 0.5) * 0.7
-        const spread = leader ? 0.15 : level === 0 ? 0.85 + random() * 0.25 : 0.6 + random() * 0.35
-        const side = new THREE.Vector3(Math.cos(az), 0, Math.sin(az))
-        const next = d.clone().multiplyScalar(Math.cos(spread)).addScaledVector(side, Math.sin(spread)).normalize()
-        const r = (radius + (endRadius - radius) * t) * (leader ? 0.95 : 0.72)
-        grow(origin, next, length * (leader ? 0.62 : level === 0 ? 0.62 : 0.66) * (0.85 + random() * 0.3), r, level + 1)
+      for (let i = 0; i < n; i += 1) {
+        const a = offset + (i / n) * Math.PI * 2 + (random() - 0.5) * 0.4
+        const d = dist * (0.85 + random() * 0.3)
+        lumps.push({ c: new THREE.Vector3(center.x + Math.cos(a) * d, center.y + y0 + random() * (y1 - y0), center.z + Math.sin(a) * d), r: r0 + random() * (r1 - r0) })
       }
     }
-    grow(new THREE.Vector3(0, -0.05, 0), UP.clone(), 2.6, 0.3, 0)
-    // root flare
-    for (let i = 0; i < 5; i += 1) {
-      const a = (i / 5) * Math.PI * 2 + random()
-      barkParts.push(taperedTube([new THREE.Vector3(0, 0.35, 0), new THREE.Vector3(Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3), new THREE.Vector3(Math.cos(a) * 0.6, -0.04, Math.sin(a) * 0.6)], 0.16, 0.03, 6))
+    if (kind === 'umbrella') {
+      // sakura: low, wide cloud-like crown
+      const c = new THREE.Vector3(0, 3.7, 0)
+      lumps.push({ c, r: 1.35, main: true })
+      ring(7, 1.85, -0.35, 0.25, 0.85, 1.1, c)
+      ring(4, 0.9, 0.45, 0.8, 0.85, 1.0, c)
+      return { lumps, trunk: 1.7, fork: 0.7 }
     }
+    if (kind === 'oval') {
+      // autumn: taller, a bit open
+      const c = new THREE.Vector3(0, 4.35, 0)
+      lumps.push({ c, r: 1.35, main: true })
+      ring(5, 1.05, -1.0, -0.4, 0.85, 1.05, c)
+      ring(5, 1.0, 0.1, 0.7, 0.85, 1.05, c)
+      lumps.push({ c: c.clone().add(new THREE.Vector3((random() - 0.5) * 0.3, 1.45, (random() - 0.5) * 0.3)), r: 0.95 })
+      return { lumps, trunk: 2.5, fork: 0.85 }
+    }
+    if (kind === 'fan') {
+      // golden: round and tall, airy
+      const c = new THREE.Vector3(0, 4.2, 0)
+      lumps.push({ c, r: 1.45, main: true })
+      ring(6, 1.4, -0.6, 0.3, 0.85, 1.1, c)
+      ring(3, 0.8, 0.8, 1.1, 0.8, 0.95, c)
+      return { lumps, trunk: 2.3, fork: 0.8 }
+    }
+    // classic round fruit-tree crown
+    const c = new THREE.Vector3(0, 4.05, 0)
+    lumps.push({ c, r: 1.5, main: true })
+    ring(7, 1.45, -0.55, 0.25, 0.9, 1.15, c)
+    ring(3, 0.85, 0.75, 1.0, 0.85, 1.0, c)
+    return { lumps, trunk: 2.2, fork: 0.8 }
+  }
+
+  buildBroadleaf(random) {
+    const { lumps, trunk, fork } = this.crownLumps(random)
+    const main = lumps[0]
+    const barkParts = []
+    const jitter = (s) => new THREE.Vector3((random() - 0.5) * s, (random() - 0.5) * s, (random() - 0.5) * s)
+
+    // trunk with a gentle S-curve; sakura leans more
+    const lean = this.look.crown === 'umbrella' ? 0.35 : 0.12
+    const la = random() * Math.PI * 2
+    const leanDir = new THREE.Vector3(Math.cos(la), 0, Math.sin(la))
+    const trunkPts = [0, 0.3, 0.65, 1].map((t) => new THREE.Vector3(0, -0.05 + t * trunk, 0).addScaledVector(leanDir, Math.sin(t * Math.PI) * lean))
+    const top = trunkPts[3]
+    barkParts.push(taperedTube(trunkPts, 0.34, 0.22, 14))
+    // continue as leader into the main lump
+    barkParts.push(taperedTube([top.clone().add(new THREE.Vector3(0, -0.1, 0)), top.clone().lerp(main.c, 0.5).add(jitter(0.2)), main.c.clone().add(new THREE.Vector3(0, main.r * 0.4, 0))], 0.21, 0.05, 10))
+    // root flare
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2 + random() * 0.5
+      barkParts.push(taperedTube([new THREE.Vector3(0, 0.45, 0), new THREE.Vector3(Math.cos(a) * 0.32, 0.06, Math.sin(a) * 0.32), new THREE.Vector3(Math.cos(a) * 0.65, -0.05, Math.sin(a) * 0.65)], 0.17, 0.03, 6))
+    }
+    // main limbs: from the upper trunk into each lump, then twigs inside the lump
+    const twig = (from, lump, r0) => {
+      const target = lump.c.clone().add(jitter(lump.r * 1.1))
+      const mid = from.clone().lerp(target, 0.5).add(jitter(0.25))
+      barkParts.push(taperedTube([from, mid, target], r0, r0 * 0.25, 5))
+    }
+    lumps.forEach((lump, i) => {
+      if (i === 0) {
+        for (let k = 0; k < 3; k += 1) twig(main.c.clone().add(jitter(0.4)), main, 0.07)
+        return
+      }
+      const start = trunkPts[2].clone().lerp(top, fork + random() * (1 - fork)).add(new THREE.Vector3(0, (random() - 0.2) * 0.3, 0))
+      const end = lump.c.clone().add(jitter(0.25))
+      const dir = end.clone().sub(start)
+      const mid = start.clone().addScaledVector(dir, 0.45).add(new THREE.Vector3(0, dir.length() * 0.12, 0))
+      const r = 0.075 + lump.r * 0.07
+      barkParts.push(taperedTube([start, mid, end], r, r * 0.4, 8))
+      const n = 2 + Math.floor(random() * 2)
+      for (let k = 0; k < n; k += 1) twig(end.clone(), lump, r * 0.4)
+    })
     const map = barkTexture()
     const bark = new THREE.Mesh(mergeGeometries(barkParts), new THREE.MeshStandardMaterial({ color: this.look.bark, map, bumpMap: map, bumpScale: 3, roughness: 0.95 }))
     bark.castShadow = true
     bark.receiveShadow = true
     this.tree.add(bark)
 
-    // leaf cards along the outer twigs
+    // leaf cards on the outer surface of the lump cluster
+    const inside = (p, skip, margin) => lumps.some((lump, j) => j !== skip && p.distanceTo(lump.c) < lump.r - margin)
+    const density = (this.look.density ?? 1) * (this.high ? 1 : 0.55)
     const cards = []
-    const per = this.high ? 1 : 0.55
-    twigs.forEach(({ points, level }) => {
-      const curve = new THREE.CatmullRomCurve3(points)
-      const n = Math.round((level === maxLevel ? 9 : 5) * per)
+    lumps.forEach((lump, j) => {
+      const n = Math.round(lump.r * lump.r * 62 * density)
       for (let i = 0; i < n; i += 1) {
-        const t = 0.25 + (i / Math.max(1, n - 1)) * 0.8
-        const p = curve.getPointAt(Math.min(1, t)).add(new THREE.Vector3((random() - 0.5) * 0.4, (random() - 0.3) * 0.35, (random() - 0.5) * 0.4))
-        cards.push(p)
+        const dir = new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1)
+        if (dir.lengthSq() > 1 || dir.lengthSq() < 0.01) { i -= 1; continue }
+        dir.normalize()
+        const depth = 0.72 + Math.sqrt(random()) * 0.3
+        const p = lump.c.clone().addScaledVector(dir, lump.r * depth)
+        // drop cards buried deep inside neighbouring lumps (they are never seen)
+        if (inside(p, j, 0.35) && random() > 0.15) continue
+        cards.push({ p, normal: dir, lump })
       }
     })
-    const center = cards.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(cards.length)
+    const center = lumps.reduce((sum, l) => sum.add(l.c), new THREE.Vector3()).divideScalar(lumps.length)
     let reach = 0
-    cards.forEach((p) => { reach = Math.max(reach, p.distanceTo(center)) })
+    let bottom = Infinity
+    let crownTop = 0
+    cards.forEach(({ p }) => { reach = Math.max(reach, p.distanceTo(center)); bottom = Math.min(bottom, p.y); crownTop = Math.max(crownTop, p.y) })
 
-    const blossom = this.look.foliage === 'blossom'
-    const map2 = blossom ? blossomTexture() : leafClusterTexture()
+    const textures = { blossom: blossomTexture, fan: ginkgoTexture, maple: mapleTexture, leaf: leafClusterTexture }
+    const map2 = (textures[this.look.foliage] || leafClusterTexture)()
     const material = new THREE.MeshStandardMaterial({
       map: map2, alphaTest: 0.5, side: THREE.DoubleSide,
       roughness: this.look.metal ? 0.35 : 0.75, metalness: this.look.metal ? 0.3 : 0,
-      emissive: this.look.night ? '#0d2a24' : this.look.metal ? '#5a4200' : '#000000',
+      emissive: this.look.leafGlow || '#000000',
+      emissiveIntensity: this.look.leafGlow ? 1 : 0,
     })
     addWind(material, this.wind, 0.035)
-    const size = blossom ? 1.0 : 1.05
-    const foliage = new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size).translate(0, size * 0.35, 0), material, cards.length)
+    const size = this.look.cardSize || 1.0
+    const foliage = new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size).translate(0, size * 0.3, 0), material, cards.length)
     foliage.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: map2, alphaTest: 0.5 })
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
     const color = new THREE.Color()
-    const outward = new THREE.Vector3()
-    cards.forEach((p, i) => {
-      outward.copy(p).sub(center).normalize()
-      // orient the card's up along the outward direction, then randomise the roll
-      q.setFromUnitVectors(UP, outward.clone().lerp(UP, 0.35).normalize())
-      q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((random() - 0.5) * 1.2, random() * Math.PI * 2, (random() - 0.5) * 0.8)))
+    cards.forEach(({ p, normal }, i) => {
+      q.setFromUnitVectors(UP, normal.clone().lerp(UP, 0.3).normalize())
+      q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((random() - 0.5) * 1.1, random() * Math.PI * 2, (random() - 0.5) * 0.8)))
       const s = 0.75 + random() * 0.5
       m.compose(p, q, new THREE.Vector3(s, s, s))
       foliage.setMatrixAt(i, m)
-      // inner leaves are darker: cheap ambient occlusion
-      const depth = THREE.MathUtils.clamp(p.distanceTo(center) / reach, 0, 1)
-      color.set(this.look.leaves[Math.floor(random() * this.look.leaves.length)]).multiplyScalar(0.55 + depth * 0.55)
+      // cheap ambient occlusion: darker towards the inside and the underside
+      const out = THREE.MathUtils.clamp(p.distanceTo(center) / reach, 0, 1)
+      const up = THREE.MathUtils.clamp((p.y - bottom) / Math.max(0.1, crownTop - bottom), 0, 1)
+      color.set(this.look.leaves[Math.floor(random() * this.look.leaves.length)]).multiplyScalar(0.5 + out * 0.35 + up * 0.3)
       foliage.setColorAt(i, color)
     })
     foliage.castShadow = true
     foliage.receiveShadow = true
     this.tree.add(foliage)
+    this.lumps = lumps
 
-    // fruit anchors: outer edge of the crown, spread like a golden spiral, hanging slightly below
-    const dirs = FRUITS.map((_, i) => {
-      const y = 0.55 - (i / (FRUITS.length - 1)) * 1.05
-      const ring = Math.sqrt(1 - y * y)
+    // fruits sit on the crown surface, spread evenly around it
+    const outside = (p) => !lumps.some((lump) => p.distanceTo(lump.c) < lump.r * 0.98)
+    this.anchors = FRUITS.map((_, i) => {
+      const y = 0.45 - (i / (FRUITS.length - 1)) * 0.95
+      const ringR = Math.sqrt(1 - y * y)
       const phi = i * 2.399963 + 0.5
-      return new THREE.Vector3(Math.cos(phi) * ring, y, Math.sin(phi) * ring)
+      const dir = new THREE.Vector3(Math.cos(phi) * ringR, y * 0.8, Math.sin(phi) * ringR).normalize()
+      const p = center.clone()
+      for (let k = 0; k < 120 && !outside(p); k += 1) p.addScaledVector(dir, 0.05)
+      return p.addScaledVector(dir, 0.22).add(new THREE.Vector3(0, -0.06, 0))
     })
-    const v = new THREE.Vector3()
-    this.anchors = dirs.map((dir) => {
-      let far = reach * 0.6
-      cards.forEach((p) => {
-        v.copy(p).sub(center)
-        const length = v.length()
-        if (v.divideScalar(length).dot(dir) > 0.93) far = Math.max(far, length)
-      })
-      return center.clone().addScaledVector(dir, far * 0.97 + 0.12).add(new THREE.Vector3(0, -0.12, 0))
+    this.treeTop = crownTop + 0.55
+    this.crownCenter = center
+
+    if (this.look.lanterns) this.addLanterns(random, lumps)
+    if (this.look.halo) this.addHalo(center, reach)
+  }
+
+  // Night garden: glowing paper lanterns hanging under the crown.
+  addLanterns(random, lumps) {
+    this.lanterns = []
+    const stringMat = new THREE.MeshBasicMaterial({ color: '#2a2433' })
+    const capMat = new THREE.MeshStandardMaterial({ color: '#3a2f22', roughness: 0.6, metalness: 0.4 })
+    const inCrown = (p) => lumps.some((lump) => p.distanceTo(lump.c) < lump.r * 1.02)
+    const offset = random() * Math.PI * 2
+    Array.from({ length: 7 }, (_, i) => i).forEach((i) => {
+      const a = offset + (i / 7) * Math.PI * 2
+      const d = 1.3 + (i % 2) * 0.5
+      const base = new THREE.Vector3(Math.cos(a) * d, 1.2, Math.sin(a) * d)
+      let found = false
+      for (let k = 0; k < 120 && !found; k += 1) { base.y += 0.05; found = inCrown(base) }
+      if (!found) return
+      base.y -= 0.05
+      const length = 0.45 + random() * 0.45
+      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, length, 4), stringMat)
+      string.position.copy(base).add(new THREE.Vector3(0, -length / 2, 0))
+      const color = ['#ffb347', '#ffd27a', '#ff8c5a'][i % 3]
+      const body = new THREE.Mesh(lathe([[0, -0.13], [0.09, -0.11], [0.12, 0], [0.09, 0.11], [0, 0.13]], 16), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.2, roughness: 0.6 }))
+      body.position.copy(base).add(new THREE.Vector3(0, -length - 0.13, 0))
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.04, 10), capMat)
+      cap.position.copy(body.position).add(new THREE.Vector3(0, 0.14, 0))
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc('rgba(255,190,110,0.55)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+      glow.scale.setScalar(0.9)
+      glow.position.copy(body.position)
+      this.tree.add(string, body, cap, glow)
+      this.lanterns.push({ body, glow, phase: random() * 6 })
     })
-    let top = 0
-    cards.forEach((p) => { top = Math.max(top, p.y) })
-    this.treeTop = top + 0.6
+    // glowing mushrooms in the grass
+    const stem = new THREE.MeshStandardMaterial({ color: '#d8e8e0', roughness: 0.7 })
+    const capGlow = new THREE.MeshStandardMaterial({ color: '#5ff0e0', emissive: '#3fd8c8', emissiveIntensity: 1.6, roughness: 0.5 })
+    for (let i = 0; i < 9; i += 1) {
+      const a = random() * Math.PI * 2
+      const r = 0.9 + random() * 2.6
+      const s = 0.6 + random() * 0.7
+      const group = new THREE.Group()
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 8), stem)
+      st.position.y = 0.08
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), capGlow)
+      cap.position.y = 0.15
+      group.add(st, cap)
+      group.scale.setScalar(s)
+      group.position.set(Math.cos(a) * r, 0, Math.sin(a) * r)
+      this.garden.add(group)
+    }
+  }
+
+  // Golden tree: a warm glow behind the crown.
+  addHalo(center, reach) {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc('rgba(255,214,110,0.38)'), transparent: true, depthWrite: false }))
+    halo.scale.setScalar(reach * 3.4)
+    halo.position.copy(center).add(new THREE.Vector3(0, 0, -1.4))
+    halo.renderOrder = -1
+    this.tree.add(halo)
+    this.halo = halo
   }
 
   buildConifer(random) {
     const map = barkTexture()
     const height = 7.2
-    const barkParts = [taperedTube([new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0.02, height * 0.5, 0), new THREE.Vector3(0, height, 0)], 0.26, 0.03, 10)]
+    const barkParts = [taperedTube([new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0.02, height * 0.5, 0), new THREE.Vector3(0, height, 0)], 0.28, 0.03, 12)]
+    const radiusAt = (h) => 0.2 + 2.75 * Math.pow(Math.max(0, 1 - (h - 0.6) / (height - 0.6)), 0.92)
     const sprigs = []
-    const radiusAt = (h) => 0.25 + 2.7 * Math.pow(Math.max(0, 1 - (h - 0.7) / (height - 0.7)), 0.95)
-    this.coneTips = []
-    for (let h = 0.75; h < height - 0.15; h += 0.3) {
-      const n = 7 + Math.floor(random() * 3)
+    const snowCaps = []
+    const step = this.high ? 0.27 : 0.36
+    for (let h = 0.65; h < height - 0.2; h += step) {
+      const n = Math.max(5, Math.round(radiusAt(h) * 4.2))
       const offset = random() * Math.PI * 2
       for (let i = 0; i < n; i += 1) {
-        const az = offset + (i / n) * Math.PI * 2 + (random() - 0.5) * 0.4
-        const length = radiusAt(h) * (0.85 + random() * 0.25)
+        const az = offset + (i / n) * Math.PI * 2 + (random() - 0.5) * 0.35
+        const length = radiusAt(h) * (0.88 + random() * 0.2)
         const side = new THREE.Vector3(Math.cos(az), 0, Math.sin(az))
         const start = new THREE.Vector3(0, h, 0)
-        const mid = start.clone().addScaledVector(side, length * 0.55).add(new THREE.Vector3(0, -length * 0.2, 0))
-        const end = start.clone().addScaledVector(side, length).add(new THREE.Vector3(0, -length * 0.22, 0))
+        const droop = length * (0.18 + random() * 0.08)
+        const mid = start.clone().addScaledVector(side, length * 0.55).add(new THREE.Vector3(0, -droop * 0.35, 0))
+        const end = start.clone().addScaledVector(side, length).add(new THREE.Vector3(0, -droop, 0))
         const points = [start, mid, end]
-        barkParts.push(taperedTube(points, 0.05, 0.012, 4))
+        barkParts.push(taperedTube(points, 0.045, 0.01, 4))
         const curve = new THREE.CatmullRomCurve3(points)
-        const count = Math.max(2, Math.round(length / (this.high ? 0.15 : 0.26)))
+        const count = Math.max(3, Math.round(length / (this.high ? 0.14 : 0.22)))
         for (let k = 0; k < count; k += 1) {
-          const t = 0.12 + (k / count) * 0.92
+          const t = 0.1 + (k / count) * 0.92
           const p = curve.getPointAt(Math.min(1, t))
           const tangent = curve.getTangentAt(Math.min(1, t))
-          sprigs.push({ p, tangent, s: (0.75 + random() * 0.4) * (1.05 - t * 0.35), roll: (random() - 0.5) * 0.9, up: h })
+          // a main sprig along the branch and two side sprigs fanning out
+          for (const yaw of [0, -0.75, 0.75]) {
+            if (yaw && random() < 0.25) continue
+            const dir = tangent.clone().applyAxisAngle(UP, yaw).normalize()
+            sprigs.push({ p: p.clone(), dir, s: (0.7 + random() * 0.35) * (1.05 - t * 0.3) * (yaw ? 0.75 : 1), roll: (random() - 0.5) * 0.8 })
+          }
         }
-        this.coneTips.push({ p: end, h })
+        if (this.look.snowy && random() < 0.75) {
+          const n = 3 + Math.floor(random() * 3)
+          for (let k = 0; k < n; k += 1) {
+            const t = 0.2 + random() * 0.75
+            const p = curve.getPointAt(t).add(new THREE.Vector3((random() - 0.5) * 0.12, 0.05, (random() - 0.5) * 0.12))
+            snowCaps.push({ p, yaw: -az + (random() - 0.5) * 0.8, len: 0.09 + random() * 0.09 })
+          }
+        }
       }
     }
     const bark = new THREE.Mesh(mergeGeometries(barkParts), new THREE.MeshStandardMaterial({ color: this.look.bark, map, bumpMap: map, bumpScale: 2, roughness: 0.95 }))
     bark.castShadow = true
     this.tree.add(bark)
 
-    // each sprig is two crossed needle cards
+    // each sprig is three crossed needle cards
     const needles = needleTexture()
-    const card = new THREE.PlaneGeometry(0.85, 0.5)
-    card.translate(0.36, 0, 0)
-    const crossed = card.clone().rotateX(Math.PI / 2)
-    const sprigGeo = mergeGeometries([card, crossed])
+    const card = new THREE.PlaneGeometry(0.7, 0.42)
+    card.translate(0.3, 0, 0)
+    const sprigGeo = mergeGeometries([card, card.clone().rotateX(Math.PI / 3), card.clone().rotateX(-Math.PI / 3)])
     const material = new THREE.MeshStandardMaterial({ map: needles, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 })
-    addWind(material, this.wind, 0.02)
+    addWind(material, this.wind, 0.015)
     const mesh = new THREE.InstancedMesh(sprigGeo, material, sprigs.length)
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needles, alphaTest: 0.45 })
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
     const color = new THREE.Color()
-    const snow = new THREE.Color('#f4f8ff')
-    sprigs.forEach(({ p, tangent, s, roll }, i) => {
-      q.setFromUnitVectors(new THREE.Vector3(1, 0, 0), tangent)
+    sprigs.forEach(({ p, dir, s, roll }, i) => {
+      q.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir)
       q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), roll))
       m.compose(p, q, new THREE.Vector3(s, s, s))
       mesh.setMatrixAt(i, m)
-      color.set(this.look.leaves[Math.floor(random() * this.look.leaves.length)])
-      if (this.look.snowy && random() < 0.28) color.lerp(snow, 0.75)
+      const out = THREE.MathUtils.clamp(Math.hypot(p.x, p.z) / radiusAt(p.y), 0, 1)
+      color.set(this.look.leaves[Math.floor(random() * this.look.leaves.length)]).multiplyScalar(0.6 + out * 0.55)
       mesh.setColorAt(i, color)
     })
     mesh.castShadow = true
     mesh.receiveShadow = true
     this.tree.add(mesh)
+
+    // soft snow lying on the branches
+    if (snowCaps.length) {
+      const snowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, emissive: '#dfe8ff', emissiveIntensity: 0.15 })
+      const caps = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), snowMat, snowCaps.length)
+      snowCaps.forEach(({ p, yaw, len }, i) => {
+        q.setFromEuler(new THREE.Euler(0, yaw, 0))
+        m.compose(p, q, new THREE.Vector3(len * 1.4, len * 0.45, len))
+        caps.setMatrixAt(i, m)
+      })
+      caps.castShadow = true
+      this.tree.add(caps)
+    }
 
     // star
     const shape = new THREE.Shape()
@@ -809,32 +1068,74 @@ export class TreeEngine {
       if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r)
       else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r)
     }
-    const star = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: '#ffd34d', emissive: '#ffb300', emissiveIntensity: 0.8, roughness: 0.25, metalness: 0.6 }))
-    star.position.set(0, height + 0.3, -0.04)
+    const star = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }).center(), new THREE.MeshStandardMaterial({ color: '#ffd34d', emissive: '#ffb300', emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.6 }))
+    star.position.set(0, height + 0.25, 0)
     this.tree.add(star)
     this.star = star
+    const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc('rgba(255,215,90,0.6)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+    starGlow.scale.setScalar(1.6)
+    starGlow.position.copy(star.position)
+    this.tree.add(starGlow)
+
+    // shiny baubles
+    const baubleColors = ['#d7263d', '#e8b931', '#2b59c3', '#d9dde6', '#b5179e']
+    for (let i = 0; i < 30; i += 1) {
+      const h = 0.9 + random() * (height - 1.9)
+      const a = random() * Math.PI * 2
+      const r = radiusAt(h) * 0.86
+      const c = baubleColors[i % baubleColors.length]
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.09 + random() * 0.04, 18, 14), new THREE.MeshPhysicalMaterial({ color: c, metalness: 0.75, roughness: 0.18, clearcoat: 1 }))
+      ball.position.set(Math.cos(a) * r, h - r * 0.22 - 0.1, Math.sin(a) * r)
+      ball.castShadow = true
+      this.tree.add(ball)
+    }
 
     // twinkling lights spiralling around the tree
     const lightColors = ['#ff5a36', '#ffd34d', '#4fc3ff', '#7dff8a', '#ff8fd0']
     this.lights = []
-    for (let i = 0; i < 70; i += 1) {
-      const t = i / 70
-      const h = 0.9 + t * (height - 1.4)
-      const a = t * Math.PI * 2 * 5
-      const r = radiusAt(h) * 0.78
+    for (let i = 0; i < 90; i += 1) {
+      const t = i / 90
+      const h = 0.8 + t * (height - 1.3)
+      const a = t * Math.PI * 2 * 6
+      const r = radiusAt(h) * 0.9
       const c = lightColors[i % lightColors.length]
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.5 }))
-      bulb.position.set(Math.cos(a) * r, h - r * 0.18, Math.sin(a) * r)
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.5 }))
+      bulb.position.set(Math.cos(a) * r, h - r * 0.2, Math.sin(a) * r)
       this.tree.add(bulb)
       this.lights.push({ bulb, phase: random() * 6 })
     }
-    this.anchors = FRUITS.map((_, i) => {
-      const h = 1.2 + (1 - i / (FRUITS.length - 1)) * 4.3
-      const a = i * 2.399963 + 0.4
-      const r = radiusAt(h) * 0.82
-      return new THREE.Vector3(Math.cos(a) * r, h - r * 0.2 - 0.15, Math.sin(a) * r)
+
+    // presents under the tree
+    const gifts = [['#d7263d', '#ffd34d'], ['#2b59c3', '#ffffff'], ['#2a9d5c', '#ff5a7a'], ['#e8b931', '#d7263d']]
+    gifts.forEach(([body, ribbon], i) => {
+      const a = (i / gifts.length) * Math.PI * 2 + 0.6
+      const r = 2.75 + random() * 0.5
+      const w = 0.42 + random() * 0.25
+      const h = 0.32 + random() * 0.22
+      const group = new THREE.Group()
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ color: body, roughness: 0.55 }))
+      box.position.y = h / 2
+      box.castShadow = true
+      const ribbonMat = new THREE.MeshStandardMaterial({ color: ribbon, roughness: 0.4, metalness: 0.2 })
+      const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.07), ribbonMat)
+      const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, h + 0.01, w + 0.01), ribbonMat)
+      r1.position.y = r2.position.y = h / 2
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 8, 16), ribbonMat)
+      bow.position.y = h + 0.05
+      bow.rotation.y = 0.6
+      group.add(box, r1, r2, bow)
+      group.position.set(Math.cos(a) * r, 0, Math.sin(a) * r)
+      group.rotation.y = random() * Math.PI
+      this.garden.add(group)
     })
-    this.treeTop = height + 0.8
+
+    this.anchors = FRUITS.map((_, i) => {
+      const h = 1.25 + (1 - i / (FRUITS.length - 1)) * 4.3
+      const a = i * 2.399963 + 0.4
+      const r = radiusAt(h) * 0.95
+      return new THREE.Vector3(Math.cos(a) * r, h - r * 0.22 - 0.12, Math.sin(a) * r)
+    })
+    this.treeTop = height + 0.9
   }
 
   addParticles({ type, color, count, size }, random) {
@@ -1019,6 +1320,22 @@ export class TreeEngine {
       })
       this.lights?.forEach(({ bulb, phase }) => { bulb.material.emissiveIntensity = 0.6 + Math.max(0, Math.sin(t * 3 + phase)) * 1.6 })
       if (this.star) this.star.rotation.y = Math.sin(t * 0.8) * 0.5
+      this.lanterns?.forEach(({ body, glow, phase }) => {
+        const flicker = 0.85 + Math.sin(t * 5 + phase) * 0.08 + Math.sin(t * 11 + phase * 2) * 0.05
+        body.material.emissiveIntensity = 2.2 * flicker
+        glow.scale.setScalar(0.9 * flicker)
+      })
+      if (this.halo) this.halo.material.opacity = 0.85 + Math.sin(t * 1.2) * 0.15
+    }
+    if (this.butterflies) {
+      this.butterflies.forEach(({ group, lp, rp, phase, radius, height, speed }) => {
+        const a = t * speed + phase
+        group.position.set(Math.cos(a) * radius, height + Math.sin(t * 1.7 + phase) * 0.3, Math.sin(a) * radius)
+        group.rotation.y = -a
+        const flap = Math.sin(t * 14 + phase) * 0.9
+        lp.rotation.z = flap
+        rp.rotation.z = -flap
+      })
     }
 
     if (this.particles) this.updateParticles(dt, t)
