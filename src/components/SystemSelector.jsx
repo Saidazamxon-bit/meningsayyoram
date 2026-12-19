@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LockKeyhole, Check, Sparkles, X, Star } from 'lucide-react'
-import { systems, priceForSystem, pricing } from '../data/systems'
+import { systems, priceForSystem, pricing, systemText } from '../data/systems'
+import { useLang } from '../i18n'
 import { worldThumbnail } from '../three/thumbnails'
 import SpaceView from '../three/SpaceView'
 
@@ -19,6 +20,7 @@ function WorldThumb({ system }) {
 }
 
 export function SystemSelector({ selectedId, unlockedIds, onSelect, onPreview }) {
+  const { lang, t } = useLang()
   return (
     <div className="world-rail" role="list">
       {systems.map((system) => {
@@ -26,16 +28,16 @@ export function SystemSelector({ selectedId, unlockedIds, onSelect, onPreview })
         const selected = selectedId === system.id
         return (
           <article role="listitem" key={system.id} className={`world-card ${selected ? 'is-selected' : ''} ${unlocked ? '' : 'is-locked'}`} style={{ '--accent': system.accent }}>
-            <button type="button" className="world-card-hit" onClick={() => (unlocked ? onSelect(system.id) : onPreview(system))} aria-label={`${system.name}${unlocked ? ' — tanlash' : ' — ko‘rish'}`}>
+            <button type="button" className="world-card-hit" onClick={() => (unlocked ? onSelect(system.id) : onPreview(system))} aria-label={`${system.name} — ${unlocked ? t('pick') : t('view')}`}>
               <WorldThumb system={system} />
               <span className="world-card-badge">
-                {system.tier === 'free' ? 'Bepul' : unlocked ? 'Ochiq' : <><Star size={11} fill="currentColor" /> {priceForSystem(system)}</>}
+                {system.tier === 'free' ? t('free') : unlocked ? t('open') : <><Star size={11} fill="currentColor" /> {priceForSystem(system)}</>}
               </span>
               {!unlocked && <span className="world-card-lock"><LockKeyhole size={13} /></span>}
               {selected && <span className="world-card-check"><Check size={14} strokeWidth={3} /></span>}
               <span className="world-card-copy">
                 <strong>{system.name}</strong>
-                <small>{system.tagline}</small>
+                <small>{systemText(system, lang).tagline}</small>
               </span>
             </button>
           </article>
@@ -46,6 +48,7 @@ export function SystemSelector({ selectedId, unlockedIds, onSelect, onPreview })
 }
 
 export function PremiumModal({ system, onClose, onPurchase, onSelect, loading, message, unlocked }) {
+  const { lang, t } = useLang()
   useEffect(() => {
     if (!system) return undefined
     const onKey = (event) => { if (event.key === 'Escape') onClose() }
@@ -62,29 +65,29 @@ export function PremiumModal({ system, onClose, onPurchase, onSelect, loading, m
     <div className="sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" style={{ '--accent': system.accent }}>
         <span className="sheet-grip" />
-        <button type="button" className="icon-button sheet-close" onClick={onClose} aria-label="Yopish"><X size={18} /></button>
+        <button type="button" className="icon-button sheet-close" onClick={onClose} aria-label={t('close')}><X size={18} /></button>
         <div className="sheet-stage">
-          <SpaceView mode={system.id === 'solar' ? 'solar' : 'world'} systemId={system.id} seed={7} interactive quality="high" label={`${system.name} 3D ko‘rinishi`} />
-          <span className="stage-hint">Aylantirish uchun suring</span>
+          <SpaceView mode={system.id === 'solar' ? 'solar' : 'world'} systemId={system.id} seed={7} interactive quality="high" label={t('view3d', { name: system.name })} />
+          <span className="stage-hint">{t('rotateHint')}</span>
         </div>
         <div className="sheet-body">
-          <span className="eyebrow"><Sparkles size={12} /> {system.tier === 'free' ? 'Bepul olam' : 'Premium olam'}</span>
+          <span className="eyebrow"><Sparkles size={12} /> {system.tier === 'free' ? t('freeWorld') : t('premiumWorld')}</span>
           <h2 id="sheet-title">{system.name}</h2>
-          <p>{system.description}</p>
+          <p>{systemText(system, lang).description}</p>
           {!isFree && (
             <div className="price-row">
-              <span>Bir martalik xarid</span>
+              <span>{t('oneTime')}</span>
               <strong><Star size={16} fill="currentColor" /> {priceForSystem(system)} <small>{pricing.currency}</small></strong>
             </div>
           )}
           {message && <p className="sheet-message" role="status">{message}</p>}
           <div className="sheet-actions">
             {isFree
-              ? <button type="button" className="btn btn-primary" onClick={() => onSelect(system.id)}><Check size={18} /> Shu olamni tanlash</button>
-              : <button type="button" className="btn btn-primary" onClick={() => onPurchase(system)} disabled={loading}>{loading ? 'Tekshirilmoqda…' : <><Star size={17} fill="currentColor" /> Telegram Stars bilan ochish</>}</button>}
-            <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>Keyinroq</button>
+              ? <button type="button" className="btn btn-primary" onClick={() => onSelect(system.id)}><Check size={18} /> {t('chooseThis')}</button>
+              : <button type="button" className="btn btn-primary" onClick={() => onPurchase(system)} disabled={loading}>{loading ? t('checking') : <><Star size={17} fill="currentColor" /> {t('buyStars')}</>}</button>}
+            <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>{t('later')}</button>
           </div>
-          {!isFree && <small className="sheet-note"><LockKeyhole size={12} /> To‘lov Telegram Stars orqali. Olam faqat server tasdiqlagandan keyin ochiladi.</small>}
+          {!isFree && <small className="sheet-note"><LockKeyhole size={12} /> {t('payNote')}</small>}
         </div>
       </section>
     </div>

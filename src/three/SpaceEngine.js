@@ -200,6 +200,7 @@ export class SpaceEngine {
       onReady: null,
       onComplete: null,
       labels: false,
+      names: null,
       planetId: 'earth',
       cameraPreset: 'default',
       ...options,
@@ -919,6 +920,16 @@ export class SpaceEngine {
   }
 
   // ---------- Uzbek name tags that follow each planet ----------
+  labelName(id, fallback) { return this.options.names?.[id] ?? fallback }
+
+  setNames(names) {
+    this.options.names = names
+    this.labels?.forEach((entry) => {
+      entry.label.querySelector('span').textContent = this.labelName(entry.id, entry.label.querySelector('span').textContent)
+      entry.w = 0
+    })
+  }
+
   makeLabel(text, color, onClick) {
     const label = document.createElement('button')
     label.type = 'button'
@@ -934,14 +945,14 @@ export class SpaceEngine {
   updateLabels() {
     if (!this.labels) {
       this.labels = []
-      if (this.sun) this.labels.push({ label: this.makeLabel(SUN.name, SUN.color, () => this.options.onPick?.('sun')), object: this.sun, radius: SUN_RADIUS, show: () => this.sun.visible })
+      if (this.sun) this.labels.push({ id: 'sun', label: this.makeLabel(this.labelName('sun', SUN.name), SUN.color, () => this.options.onPick?.('sun')), object: this.sun, radius: SUN_RADIUS, show: () => this.sun.visible })
       this.planets.forEach((planet) => {
-        this.labels.push({ label: this.makeLabel(planet.info.name, planet.info.color, () => this.options.onPick?.(planet.index)), object: planet.mesh, radius: planet.radius, planet, show: () => planet.revealAt !== null && planet.ready && planet.holder.scale.x > 0.6 })
+        this.labels.push({ id: planet.info.id, label: this.makeLabel(this.labelName(planet.info.id, planet.info.name), planet.info.color, () => this.options.onPick?.(planet.index)), object: planet.mesh, radius: planet.radius, planet, show: () => planet.revealAt !== null && planet.ready && planet.holder.scale.x > 0.6 })
       })
       const earth = this.planets[2]
       if (earth?.moonPivot) {
         const moonMesh = earth.moonPivot.children[0]
-        this.labels.push({ label: this.makeLabel(EXTRA_WONDERS[1].name, EXTRA_WONDERS[1].color, () => this.options.onPick?.(9)), object: moonMesh, radius: earth.radius * 0.27, small: true, show: () => earth.moonPivot.visible && earth.moonPivot.scale.x > 0.6 })
+        this.labels.push({ id: 'moon', label: this.makeLabel(this.labelName('moon', EXTRA_WONDERS[1].name), EXTRA_WONDERS[1].color, () => this.options.onPick?.(9)), object: moonMesh, radius: earth.radius * 0.27, small: true, show: () => earth.moonPivot.visible && earth.moonPivot.scale.x > 0.6 })
       }
     }
     const width = this.host.clientWidth

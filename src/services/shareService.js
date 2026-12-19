@@ -23,7 +23,7 @@ function wrap(context, text, x, y, maxWidth, lineHeight, maxLines) {
 }
 
 // 1080×1350 (Instagram portrait) poster built from a live 3D snapshot.
-export async function createResultPoster({ name, system, summary, category, image }) {
+export async function createResultPoster({ name, system, summary, category, image, texts = {} }) {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
@@ -73,18 +73,18 @@ export async function createResultPoster({ name, system, summary, category, imag
   context.textAlign = 'center'
   context.fillStyle = '#6a5cff'
   context.font = '700 26px "Manrope Variable", system-ui, sans-serif'
-  context.fillText(`MENING SAYYORAM  ✦  ${String(category || '').toUpperCase()}`, 540, 96)
+  context.fillText(`${texts.top || 'MENING SAYYORAM'}  ✦  ${String(category || '').toUpperCase()}`, 540, 96)
 
   context.fillStyle = '#1c1e3a'
   context.font = '700 70px "Unbounded Variable", system-ui, sans-serif'
-  context.fillText(`${name}ning`, 540, 1040)
+  context.fillText(texts.name || `${name}ning`, 540, 1040)
   const title = context.createLinearGradient(240, 0, 840, 0)
   title.addColorStop(0, '#6a5cff')
   title.addColorStop(0.5, '#a35cff')
   title.addColorStop(1, '#ff5fa2')
   context.fillStyle = title
   context.font = '700 58px "Unbounded Variable", system-ui, sans-serif'
-  context.fillText(system?.id === 'solar' ? 'sayyoralar tizimi' : system?.name || '', 540, 1118)
+  context.fillText(system?.id === 'solar' ? (texts.solar || 'sayyoralar tizimi') : system?.name || '', 540, 1118)
 
   context.fillStyle = '#4a4f70'
   context.font = '500 29px "Manrope Variable", system-ui, sans-serif'
@@ -92,7 +92,7 @@ export async function createResultPoster({ name, system, summary, category, imag
 
   context.fillStyle = '#8a8fb0'
   context.font = '600 24px "Manrope Variable", system-ui, sans-serif'
-  context.fillText('Yangi yil bilan ✨', 540, 1300)
+  context.fillText(texts.bottom || 'Yangi yil bilan ✨', 540, 1300)
 
   const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => (result ? resolve(result) : reject(new Error('Rasmni yaratib bo‘lmadi.'))), 'image/png'))
   return new File([blob], 'mening-sayyoram-poster.png', { type: 'image/png' })

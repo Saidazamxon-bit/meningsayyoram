@@ -1,3 +1,5 @@
+import { categoriesRu, questionSetsRu, choicesRu } from './data.ru'
+
 export const categories = [
   { id: 'friends', title: 'Do‘stlar', description: 'Do‘stlaringiz haqida qanchalik bilasiz?', icon: 'handshake', color: '#37D6C5', tint: '#EAFBF8' },
   { id: 'lover', title: 'Sevgilim', description: 'Sevgan insoningizni qay darajada bilasiz?', icon: 'heart', color: '#FF7897', tint: '#FFF0F4' },
@@ -163,3 +165,29 @@ export const questionsByCategory = Object.fromEntries(
     questions.map((text, index) => ({ text, options: choicesByCategory[category][index] })),
   ]),
 )
+
+const questionsRu = Object.fromEntries(
+  Object.entries(questionSetsRu).map(([category, questions]) => [
+    category,
+    questions.map((text, index) => ({ text, options: choicesRu[category][index] })),
+  ]),
+)
+
+export const localizeCategory = (category, lang) => {
+  if (!category) return category
+  const base = categories.find((item) => item.id === category.id) || category
+  return lang === 'ru' ? { ...base, ...categoriesRu[category.id] } : base
+}
+export const getCategories = (lang) => categories.map((category) => localizeCategory(category, lang))
+export const getQuestions = (categoryId, lang) => (lang === 'ru' ? questionsRu : questionsByCategory)[categoryId]
+
+// Keep chosen answers when the language changes: same option position, new words.
+export function translateAnswers(categoryId, answers, from, to) {
+  const source = getQuestions(categoryId, from)
+  const target = getQuestions(categoryId, to)
+  if (!source || !target) return answers
+  return answers.map((answer, index) => {
+    const position = source[index]?.options.indexOf(answer)
+    return position >= 0 ? target[index].options[position] : answer
+  })
+}

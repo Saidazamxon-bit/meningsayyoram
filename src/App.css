@@ -59,6 +59,35 @@
 .icon-button.big { width: 54px; height: 54px; border-radius: 18px; }
 .icon-spacer { width: 42px; }
 
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+.lang-toggle {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--shadow);
+}
+.lang-toggle button {
+  min-width: 36px;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  transition: color 0.2s, background 0.2s, transform 0.15s;
+}
+.lang-toggle button:active { transform: scale(0.94); }
+.lang-toggle button.is-active { background: var(--grad); color: #fff; box-shadow: 0 4px 12px -4px rgba(106, 92, 255, 0.6); }
+
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -135,7 +164,7 @@
 .space-canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
 .result-stage .space-canvas, .sheet-stage .space-canvas { touch-action: none; }
 
-.space-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.space-labels { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .space-label {
   position: absolute;
   top: 0;
@@ -713,7 +742,7 @@
 .result-stage { height: min(68dvh, 620px); min-height: 420px; margin-top: 14px; }
 .planet-card {
   position: absolute;
-  z-index: 3;
+  z-index: 6;
   left: 10px;
   right: 10px;
   bottom: 10px;

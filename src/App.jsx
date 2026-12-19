@@ -8,6 +8,8 @@ import HomeScreen from './screens/HomeScreen'
 import NameScreen from './screens/NameScreen'
 import QuestionsScreen from './screens/QuestionsScreen'
 import ResultScreen, { CreatingScreen } from './screens/ResultScreen'
+import { LangContext, detectLang, translate } from './i18n'
+import { translateAnswers } from './data'
 import './App.css'
 
 const STORAGE_KEY = 'mening-sayyoram-state-v2'
@@ -29,12 +31,24 @@ export default function App() {
   const [questionIndex, setQuestionIndex] = useState(initial?.questionIndex || 0)
   const [systemId, setSystemId] = useState('solar')
   const [sound, setSound] = useState(initial?.sound ?? true)
+  const [lang, setLang] = useState(() => (initial?.lang === 'ru' || initial?.lang === 'uz' ? initial.lang : detectLang()))
+  const tr = useCallback((key, vars) => translate(lang, key, vars), [lang])
   const [unlockedIds, setUnlockedIds] = useState([])
   const [previewSystem, setPreviewSystem] = useState(null)
   const [paymentLoading, setPaymentLoading] = useState(false)
   const [paymentMessage, setPaymentMessage] = useState('')
 
   useEffect(() => { sfx.setEnabled(sound) }, [sound])
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
+
+  const changeLang = useCallback((next) => {
+    if (next === lang) return
+    sfx.tap()
+    if (selected) setAnswers((current) => translateAnswers(selected.id, current, lang, next))
+    setPaymentMessage('')
+    setLang(next)
+  }, [lang, selected])
+  const langValue = useMemo(() => ({ lang, setLang: changeLang }), [lang, changeLang])
 
   useEffect(() => {
     const webApp = window.Telegram?.WebApp
@@ -49,8 +63,8 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ screen, selected, name, answers, questionIndex, systemId, sound })) } catch { /* private mode */ }
-  }, [screen, selected, name, answers, questionIndex, systemId, sound])
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ screen, selected, name, answers, questionIndex, systemId, sound, lang })) } catch { /* private mode */ }
+  }, [screen, selected, name, answers, questionIndex, systemId, sound, lang])
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [screen])
 
@@ -66,7 +80,11 @@ export default function App() {
   }, [initialSystemId])
 
   // The personal seed shapes the world's surface and planet positions.
-  const seed = useMemo(() => hashString(`${selected?.id}|${name.trim().toLowerCase()}|${answers.join('|')}`) % 100000, [selected?.id, name, answers])
+  // Seeded from the Uzbek form of the answers so switching language keeps the same world.
+  const seed = useMemo(() => {
+    const base = selected ? translateAnswers(selected.id, answers, lang, 'uz') : answers
+    return hashString(`${selected?.id}|${name.trim().toLowerCase()}|${base.join('|')}`) % 100000
+  }, [selected, name, answers, lang])
   const namingSeed = useMemo(() => hashString(selected?.id || 'world') % 100000, [selected?.id])
   const questionSeed = useMemo(() => hashString(`${selected?.id}|${name.trim().toLowerCase()}`) % 100000, [selected?.id, name])
 
@@ -92,14 +110,14 @@ export default function App() {
       const { invoiceLink } = await paymentService.createStarsInvoice(system.id)
       const telegram = window.Telegram?.WebApp
       if (!invoiceLink || !telegram?.openInvoice) {
-        setPaymentMessage('Xarid faqat Telegram Mini App ichida mavjud. Hozircha olam qulflangan.')
+        setPaymentMessage(tr('payTelegramOnly'))
         setPaymentLoading(false)
         return
       }
       telegram.openInvoice(invoiceLink, async (status) => {
         if (status !== 'paid') {
           setPaymentLoading(false)
-          setPaymentMessage(status === 'cancelled' ? 'To‘lov bekor qilindi. Olam qulflangan.' : 'To‘lov yakunlanmadi. Olam qulflangan.')
+          setPaymentMessage(status === 'cancelled' ? tr('payCancelled') : tr('payFailed'))
           return
         }
         try {
@@ -108,16 +126,16 @@ export default function App() {
           if (verifiedIds.includes(system.id)) {
             setSystemId(system.id)
             setPreviewSystem(null)
-            setPaymentMessage('To‘lov serverda tasdiqlandi. Olam ochildi!')
-          } else setPaymentMessage('To‘lov qabul qilindi, server tasdig‘i kutilmoqda. Olam hozircha qulflangan.')
+            setPaymentMessage(tr('payOk'))
+          } else setPaymentMessage(tr('payPending'))
         } catch {
-          setPaymentMessage('Server tasdig‘ini olish imkoni bo‘lmadi. Olam qulflangan holda qoladi.')
+          setPaymentMessage(tr('payNoServer'))
         } finally {
           setPaymentLoading(false)
         }
       })
     } catch (error) {
-      setPaymentMessage(error.message || 'To‘lov xizmatiga ulanib bo‘lmadi. Olam qulflangan.')
+      setPaymentMessage(lang === 'uz' && error.message ? error.message : tr('payError'))
       setPaymentLoading(false)
     }
   }
@@ -142,6 +160,7 @@ export default function App() {
   const finishCreating = useCallback(() => setScreen('result'), [])
 
   return (
+    <LangContext.Provider value={langValue}>
     <div className="app">
       {screen === 'home' && (
         <HomeScreen
@@ -176,5 +195,6 @@ export default function App() {
         message={paymentMessage}
       />
     </div>
+    </LangContext.Provider>
   )
 }

@@ -1,3 +1,5 @@
+import { planetNames } from '../data/planets'
+import { useLang } from '../i18n'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { SpaceEngine } from './SpaceEngine'
 
@@ -18,6 +20,7 @@ const SpaceView = forwardRef(function SpaceView({
   const hostRef = useRef(null)
   const engineRef = useRef(null)
   const pickRef = useRef(onPick)
+  const { lang } = useLang()
   const [ready, setReady] = useState(false)
   const [supported] = useState(webglAvailable)
 
@@ -29,7 +32,7 @@ const SpaceView = forwardRef(function SpaceView({
     if (!supported || !hostRef.current) return undefined
     setReady(false)
     const engine = new SpaceEngine(hostRef.current, {
-      mode, systemId, seed, revealed, belt, moon, interactive, zoom, autoRotate, quality, cameraPreset, labels, planetId,
+      mode, systemId, seed, revealed, belt, moon, interactive, zoom, autoRotate, quality, cameraPreset, labels, planetId, names: planetNames(lang),
       onPick: (index) => pickRef.current?.(index),
       onReady: () => setReady(true),
     })
@@ -44,6 +47,7 @@ const SpaceView = forwardRef(function SpaceView({
 
   useEffect(() => { engineRef.current?.setRevealed(revealed, { belt, moon }) }, [revealed, belt, moon])
   useEffect(() => { engineRef.current?.select(selected) }, [selected])
+  useEffect(() => { engineRef.current?.setNames(planetNames(lang)) }, [lang])
 
   return (
     <div className={`space-view ${mode === 'world' ? `world-${systemId}` : ''} ${ready ? 'is-ready' : ''} ${className}`} role="img" aria-label={label}>
