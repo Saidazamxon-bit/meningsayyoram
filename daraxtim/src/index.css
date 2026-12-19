@@ -1,33 +1,33 @@
 @import '@fontsource-variable/manrope';
-@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/fraunces';
 
 :root {
-  /* Retro space-poster palette: warm paper, ink outlines, flat bold colours. */
-  --bg: #f3ead8;
-  --card: #fffaf0;
+  /* Soft garden palette: warm cream, leafy greens, gentle shadows. */
+  --bg: #f5f1e6;
+  --card: #fffdf8;
   --surface: var(--card);
-  --surface-2: #efe4cc;
-  --ink: #1d1b3a;
-  --line: rgba(29, 27, 58, 0.14);
-  --line-2: rgba(29, 27, 58, 0.3);
+  --surface-2: #eef2e4;
+  --ink: #1f3a2b;
+  --line: rgba(31, 58, 43, 0.1);
+  --line-2: rgba(31, 58, 43, 0.18);
   --text: var(--ink);
-  --muted: #5c566e;
-  --faint: #978e9d;
-  --brand: #178a55;
-  --brand-2: #178a55;
-  --pink: #ff5a36;
-  --tomato: #ff5a36;
-  --teal: #13a37f;
-  --gold: #e89a00;
-  --sun: #ffc93c;
-  --grad: #ff5a36;
-  --sky: #fbf3e3;
-  --border: 2px solid var(--ink);
-  --shadow: 3px 3px 0 var(--ink);
-  --shadow-lg: 5px 5px 0 var(--ink);
-  --radius: 20px;
-  --radius-sm: 14px;
-  --display: 'Unbounded Variable', 'Manrope Variable', system-ui, sans-serif;
+  --muted: #5d6e62;
+  --faint: #97a49a;
+  --brand: #2f8a57;
+  --brand-2: #4caf6e;
+  --pink: #ee7f6b;
+  --tomato: #e8734f;
+  --teal: #3aa27a;
+  --gold: #d49a26;
+  --sun: #f5c75a;
+  --grad: linear-gradient(135deg, #3c9a63, #7cc47f);
+  --sky: #f1f5e8;
+  --border: 1px solid var(--line);
+  --shadow: 0 4px 14px rgba(31, 58, 43, 0.08), 0 1px 3px rgba(31, 58, 43, 0.06);
+  --shadow-lg: 0 14px 36px rgba(31, 58, 43, 0.12), 0 3px 8px rgba(31, 58, 43, 0.06);
+  --radius: 22px;
+  --radius-sm: 16px;
+  --display: 'Fraunces Variable', Georgia, serif;
   --body: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -42,8 +42,10 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--bg);
-  background-image: radial-gradient(rgba(29, 27, 58, 0.09) 1px, transparent 1.2px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgba(124, 196, 127, 0.22), transparent 60%),
+    radial-gradient(80% 40% at 100% 100%, rgba(245, 199, 90, 0.14), transparent 70%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--body);
   font-size: 16px;

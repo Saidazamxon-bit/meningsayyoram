@@ -1,11 +1,11 @@
 // Share images drawn on canvas: a bold "sticker poster" with the user's name,
 // their 3D tree and the fruits that grew from their answers.
-const INK = '#1d1b3a'
-const PAPER = '#fffaf0'
-const GREEN = '#178a55'
-const SUN = '#ffc93c'
-const TOMATO = '#ff5a36'
-const DISPLAY = '"Unbounded Variable", system-ui, sans-serif'
+const INK = '#1f3a2b'
+const PAPER = '#fffdf8'
+const GREEN = '#2f7d52'
+const SUN = '#f5c75a'
+const TOMATO = '#e8734f'
+const DISPLAY = '"Fraunces Variable", Georgia, serif'
 const BODY = '"Manrope Variable", system-ui, sans-serif'
 
 const loadImage = (src) => new Promise((resolve, reject) => {
@@ -25,17 +25,16 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
-// Flat sticker: hard ink shadow, ink outline, solid fill.
-function sticker(ctx, x, y, w, h, r, fill, shadow = 8, line = 5) {
-  ctx.fillStyle = INK
-  roundRect(ctx, x + shadow, y + shadow, w, h, r)
-  ctx.fill()
+// Soft card: rounded, gentle drop shadow, no outline.
+function sticker(ctx, x, y, w, h, r, fill, shadow = 8) {
+  ctx.save()
+  ctx.shadowColor = 'rgba(10, 40, 25, 0.28)'
+  ctx.shadowBlur = shadow * 3
+  ctx.shadowOffsetY = shadow
   ctx.fillStyle = fill
   roundRect(ctx, x, y, w, h, r)
   ctx.fill()
-  ctx.lineWidth = line
-  ctx.strokeStyle = INK
-  ctx.stroke()
+  ctx.restore()
 }
 
 function fit(ctx, text, maxWidth) {
@@ -116,11 +115,14 @@ export async function createShareImage({ format = 'story', name, subtitle, badge
   if (!ctx) throw new Error('Rasm tayyorlanmadi.')
   await document.fonts?.ready
 
-  // background: garden green with a light dot grid and a few sparkles
+  // background: deep garden green with soft light and a few sparkles
   ctx.fillStyle = GREEN
   ctx.fillRect(0, 0, 1080, L.height)
-  ctx.fillStyle = 'rgba(255,255,255,0.13)'
-  for (let y = 18; y < L.height; y += 40) for (let x = 18; x < 1080; x += 40) ctx.fillRect(x, y, 4, 4)
+  const light = ctx.createRadialGradient(540, L.height * 0.3, 50, 540, L.height * 0.3, L.height * 0.7)
+  light.addColorStop(0, 'rgba(160, 220, 150, 0.45)')
+  light.addColorStop(1, 'rgba(160, 220, 150, 0)')
+  ctx.fillStyle = light
+  ctx.fillRect(0, 0, 1080, L.height)
   ;[[90, L.subY + 120, 22, SUN], [990, L.subY + 90, 16, '#fff'], [70, L.ctaY - 90, 14, '#fff'], [1010, L.ctaY - 120, 22, SUN]]
     .forEach(([x, y, s, c]) => drawSparkle(ctx, x, y, s, c))
 
@@ -138,21 +140,25 @@ export async function createShareImage({ format = 'story', name, subtitle, badge
   const nameText = String(name || '').toUpperCase()
   const size = fontSizeFor(ctx, nameText, `700 {s}px ${DISPLAY}`, 980, L.nameMax, 56)
   ctx.font = `700 ${size}px ${DISPLAY}`
-  ctx.fillStyle = INK
-  ctx.fillText(nameText, 548, L.nameY + 8)
+  ctx.save()
+  ctx.shadowColor = 'rgba(10, 40, 25, 0.35)'
+  ctx.shadowBlur = 24
+  ctx.shadowOffsetY = 6
   ctx.fillStyle = '#fff'
   ctx.fillText(nameText, 540, L.nameY)
+  ctx.restore()
   ctx.font = `700 52px ${DISPLAY}`
   ctx.fillStyle = SUN
   ctx.fillText(subtitle || '', 540, L.subY)
 
   // the tree on a big round "sun" sticker
   const [cx, cy, r] = L.tree
-  ctx.fillStyle = INK
-  ctx.beginPath(); ctx.arc(cx + 10, cy + 10, r, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = backdrop
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
-  ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke()
+  const glow = ctx.createRadialGradient(cx, cy - r * 0.2, r * 0.1, cx, cy, r * 1.05)
+  glow.addColorStop(0, backdrop)
+  glow.addColorStop(0.7, backdrop)
+  glow.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = glow
+  ctx.beginPath(); ctx.arc(cx, cy, r * 1.05, 0, Math.PI * 2); ctx.fill()
   if (tree) {
     try {
       const image = await loadImage(tree)
