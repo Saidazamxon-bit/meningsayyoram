@@ -22,4 +22,13 @@ Backend contract (`VITE_API_BASE_URL`, default `/api`):
 - `POST /referrals` with `{ "referrer": "<id>", "visitor": "<id>" }` — record a visit. The server should count each visitor only once (for one referrer) and, inside Telegram, take the visitor's id from the validated `Authorization: tma <initData>` header rather than trusting the body.
 - `GET /referrals/<id>` → `{ "count": 3 }`.
 
-`npm run dev` includes an in-memory stand-in for these endpoints (`vite.config.js`), so invites can be tried locally by opening `http://localhost:5173/?ref=<id>` in a second browser profile. Production needs a real backend.
+`npm run dev` includes an in-memory stand-in for these endpoints (`vite.config.js`), so invites can be tried locally by opening `http://localhost:5173/?ref=<id>` in a second browser profile.
+
+## Server and Telegram bot (`server/`)
+
+`server/app.js` is a dependency-free Node 18+ server for shared hosting (cPanel "Setup Node.js App"): it serves the built app from `server/public`, implements the referral API above (stored in `server/data/db.json`, Telegram visitors verified from `initData`), and runs the Telegram bot through a webhook:
+
+- `/start` (and `/start ref_<id>` from invite links) — welcome message with a Mini App button; invites through the bot are counted too.
+- `/panel` — admin panel for the ids in `ADMIN_IDS`: statistics, top inviters, broadcast to all bot users.
+
+Configure with `server/.env` (see `server/.env.example`: `BOT_TOKEN`, `ADMIN_IDS`, optional `PUBLIC_URL`; without it the webhook is set from the first web request). `npm run build:server` builds the app into `server/public`; upload `app.js`, `package.json`, `.env` and `public/` to the host, with `app.js` as the startup file. Works from a sub-folder (`base: './'`, relative API calls).

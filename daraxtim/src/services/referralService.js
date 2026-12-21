@@ -1,8 +1,7 @@
 // Premium tree styles open by inviting friends: every new person who opens
 // the app through your link counts once. The backend keeps the counts.
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api'
-// Optional Telegram Mini App link, e.g. https://t.me/MeningDaraxtimBot/app
-const TELEGRAM_APP_URL = import.meta.env.VITE_TELEGRAM_APP_URL || ''
+// Relative by default so the app also works from a sub-folder (example.uz/meningdaraxtim/).
+const API_BASE = import.meta.env.VITE_API_BASE_URL || new URL('api', new URL('.', window.location.href)).href.replace(/\/$/, '')
 const ID_KEY = 'mening-daraxtim-uid'
 const SENT_KEY = 'mening-daraxtim-ref-sent'
 
@@ -50,15 +49,27 @@ function incomingReferrer() {
   return cleanId(new URLSearchParams(window.location.search).get('ref'))
 }
 
+// The bot's username comes from the server, so invites can open the bot.
+let botUsername = ''
+export async function loadConfig() {
+  try {
+    const config = await request('/config')
+    botUsername = /^[a-z0-9_]{3,40}$/i.test(config.botUsername || '') ? config.botUsername : ''
+  } catch { /* plain web links still work */ }
+}
+
+const pageUrl = () => `${window.location.origin}${window.location.pathname}`
+
 export function inviteLink() {
   const id = myId()
-  if (TELEGRAM_APP_URL && telegram()?.initData) return `${TELEGRAM_APP_URL}?startapp=ref_${id}`
-  return id ? `${window.location.origin}/?ref=${id}` : window.location.origin
+  if (botUsername) return id ? `https://t.me/${botUsername}?start=ref_${id}` : `https://t.me/${botUsername}`
+  return id ? `${pageUrl()}?ref=${id}` : pageUrl()
 }
 
 export const referralService = {
   // Tell the server this visitor came from someone's link (only once per device).
   async registerVisit() {
+    await loadConfig()
     const referrer = incomingReferrer()
     const visitor = myId()
     if (!referrer || !visitor || referrer === visitor) return

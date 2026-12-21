@@ -15,6 +15,7 @@ function devReferralApi() {
     name: 'dev-referral-api',
     apply: 'serve',
     configureServer(server) {
+      server.middlewares.use('/api/config', (req, res) => send(res, 200, { botUsername: '' }))
       server.middlewares.use('/api/referrals', (req, res) => {
         if (req.method === 'POST') {
           let raw = ''
@@ -44,6 +45,8 @@ function devReferralApi() {
 }
 
 export default defineConfig({
+  // relative asset paths: the build works from any folder on the host
+  base: './',
   plugins: [react(), devReferralApi()],
   build: {
     chunkSizeWarningLimit: 900,

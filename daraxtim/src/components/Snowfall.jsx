@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-// Light snowfall over the whole site, drawn on one fixed canvas.
+// Soft snowfall over the whole site, drawn on one fixed canvas.
 export default function Snowfall() {
   const canvasRef = useRef(null)
 
@@ -15,13 +15,30 @@ export default function Snowfall() {
     let frame = 0
     let last = performance.now()
 
+    // one flake drawn once: white core, feathered edge and a faint cool
+    // shadow so it stays visible on the light page
+    const sprite = document.createElement('canvas')
+    sprite.width = sprite.height = 32
+    const sctx = sprite.getContext('2d')
+    const shadow = sctx.createRadialGradient(16, 17, 0, 16, 17, 16)
+    shadow.addColorStop(0, 'rgba(60, 95, 135, 0.4)')
+    shadow.addColorStop(1, 'rgba(60, 95, 135, 0)')
+    sctx.fillStyle = shadow
+    sctx.fillRect(0, 0, 32, 32)
+    const core = sctx.createRadialGradient(16, 16, 0, 16, 16, 9)
+    core.addColorStop(0, 'rgba(255, 255, 255, 1)')
+    core.addColorStop(0.6, 'rgba(255, 255, 255, 0.95)')
+    core.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    sctx.fillStyle = core
+    sctx.fillRect(0, 0, 32, 32)
+
     const make = (anywhere) => ({
       x: Math.random() * width,
-      y: anywhere ? Math.random() * height : -10,
-      r: 1 + Math.random() * 2.6,
-      speed: 22 + Math.random() * 38,
+      y: anywhere ? Math.random() * height : -12,
+      size: 7 + Math.random() * 12,
+      speed: 24 + Math.random() * 40,
       drift: Math.random() * Math.PI * 2,
-      alpha: 0.45 + Math.random() * 0.5,
+      alpha: 0.7 + Math.random() * 0.3,
     })
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
@@ -30,11 +47,7 @@ export default function Snowfall() {
       canvas.width = width * ratio
       canvas.height = height * ratio
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      // resizing the canvas resets its state, so styles are set here
-      ctx.fillStyle = '#ffffff'
-      ctx.strokeStyle = 'rgba(110, 140, 170, 0.45)'
-      ctx.lineWidth = 0.6
-      const count = Math.round(Math.min(140, (width * height) / 9000) * (reduced ? 0.3 : 1))
+      const count = Math.round(Math.min(200, (width * height) / 4500) * (reduced ? 0.3 : 1))
       flakes = Array.from({ length: count }, () => make(true))
     }
     const draw = (now) => {
@@ -44,13 +57,10 @@ export default function Snowfall() {
       for (const f of flakes) {
         f.drift += dt * 0.8
         f.y += f.speed * dt * (reduced ? 0.3 : 1)
-        f.x += Math.sin(f.drift) * 14 * dt
-        if (f.y > height + 10) Object.assign(f, make(false))
+        f.x += Math.sin(f.drift) * 16 * dt
+        if (f.y > height + 12) Object.assign(f, make(false))
         ctx.globalAlpha = f.alpha
-        ctx.beginPath()
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.stroke()
+        ctx.drawImage(sprite, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size)
       }
       frame = requestAnimationFrame(draw)
     }
