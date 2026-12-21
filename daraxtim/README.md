@@ -37,4 +37,6 @@ Configure with `server/.env` (see `server/.env.example`: `BOT_TOKEN`, `ADMIN_IDS
 
 For shared PHP hosting (ISPmanager / LiteSpeed), where the domain also serves other sites, the app is deployed as a sub-folder: the static build plus `php-api/` copied to `<folder>/api/` (`index.php`, `.htaccess`, `data/.htaccess`, and a `config.php` made from `config.example.php`). It offers the same referral API and bot as `server/app.js`. After uploading, open `<folder>/api/setup?key=<secret>` once to register the webhook, commands and menu button; the secret is the first 32 hex chars of `sha256("hook:" + BOT_TOKEN)`.
 
+The `/start` message (banner `public/start.jpg`, text and coloured buttons) is set in `php-api/start.php` and can be changed by admins from `/panel`: send a new picture with caption or text (formatting and premium emoji are kept, `{name}` becomes the user's name), or send buttons as `text | app/invite/stats/https://… | yashil/qizil/ko‘k/kulrang` lines, where a premium emoji at the start of a line becomes the button icon. If Telegram rejects colours or premium emoji, the bot resends without them.
+
 Live: https://6b0d6eccaf321.clouduz.ru/meningdaraxtim/ with @MeningDaraxtimBot.

@@ -9,9 +9,11 @@
 declare(strict_types=1);
 
 $config = require __DIR__ . '/config.php';
+require __DIR__ . '/start.php';
 $BOT_TOKEN = (string)($config['bot_token'] ?? '');
 $ADMIN_IDS = array_map('strval', $config['admin_ids'] ?? []);
 $DATA_FILE = __DIR__ . '/data/db.json';
+define('TG_API', rtrim((string)($config['api_base'] ?? 'https://api.telegram.org'), '/'));
 $SECRET = substr(hash('sha256', 'hook:' . $BOT_TOKEN), 0, 32);
 
 // ---------- storage ----------
@@ -22,7 +24,7 @@ function db_update(callable $fn) {
     flock($fp, LOCK_EX);
     $raw = stream_get_contents($fp);
     $db = json_decode($raw ?: '', true) ?: [];
-    $db += ['users' => [], 'referrals' => [], 'counted' => []];
+    $db += ['users' => [], 'referrals' => [], 'counted' => [], 'settings' => []];
     $result = $fn($db);
     ftruncate($fp, 0);
     rewind($fp);
@@ -36,7 +38,7 @@ function db_update(callable $fn) {
 function db_read(): array {
     global $DATA_FILE;
     $db = is_file($DATA_FILE) ? (json_decode((string)file_get_contents($DATA_FILE), true) ?: []) : [];
-    return $db + ['users' => [], 'referrals' => [], 'counted' => []];
+    return $db + ['users' => [], 'referrals' => [], 'counted' => [], 'settings' => []];
 }
 
 function valid_id($id): bool { return is_string($id) && preg_match('/^[a-z0-9]{3,40}$/i', $id) === 1; }
@@ -77,7 +79,7 @@ function verify_init_data(string $initData): ?array {
 function tg(string $method, array $body = []) {
     global $BOT_TOKEN;
     if ($BOT_TOKEN === '') return null;
-    $ch = curl_init("https://api.telegram.org/bot{$BOT_TOKEN}/{$method}");
+    $ch = curl_init(TG_API . "/bot{$BOT_TOKEN}/{$method}");
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE),
@@ -117,7 +119,10 @@ function is_admin($id): bool { global $ADMIN_IDS; return in_array((string)$id, $
 function panel_keyboard(): array {
     return ['inline_keyboard' => [
         [['text' => '📊 Statistika', 'callback_data' => 'panel:stats'], ['text' => '🏆 Top taklifchilar', 'callback_data' => 'panel:top']],
-        [['text' => '📣 Hammaga xabar', 'callback_data' => 'panel:broadcast'], ['text' => '🔄 Yangilash', 'callback_data' => 'panel:stats']],
+        [['text' => '✏️ Start xabari', 'callback_data' => 'panel:start'], ['text' => '🔘 Tugmalar', 'callback_data' => 'panel:buttons']],
+        [['text' => '👁 Start ko‘rinishi', 'callback_data' => 'panel:preview'], ['text' => '🖼 Rasmsiz', 'callback_data' => 'panel:nophoto']],
+        [['text' => '📣 Hammaga xabar', 'callback_data' => 'panel:broadcast'], ['text' => '♻️ Standart start', 'callback_data' => 'panel:reset']],
+        [['text' => '🔄 Yangilash', 'callback_data' => 'panel:stats']],
     ]];
 }
 
@@ -184,17 +189,63 @@ function finish_response(): void {
 function handle_update(array $update): void {
     if (isset($update['callback_query'])) {
         $q = $update['callback_query'];
-        if (!is_admin($q['from']['id'])) { tg('answerCallbackQuery', ['callback_query_id' => $q['id'], 'text' => 'Ruxsat yo‘q']); return; }
-        tg('answerCallbackQuery', ['callback_query_id' => $q['id']]);
-        $chat = $q['message']['chat']['id'];
-        $edit = fn($text) => tg('editMessageText', ['chat_id' => $chat, 'message_id' => $q['message']['message_id'], 'text' => $text, 'parse_mode' => 'HTML', 'reply_markup' => panel_keyboard()]);
         $action = $q['data'] ?? '';
+        $chat = $q['message']['chat']['id'];
+        $uid = (string)$q['from']['id'];
+
+        // anyone: own invite count
+        if ($action === 'me:invites') {
+            $count = invite_count('tg' . $uid);
+            tg('answerCallbackQuery', ['callback_query_id' => $q['id']]);
+            tg('sendMessage', ['chat_id' => $chat, 'parse_mode' => 'HTML', 'text' => implode("\n", [
+                "🏆 Sizning havolangiz orqali <b>{$count}</b> ta do‘st kirdi.",
+                '',
+                'Uslublar: Sakura — 1 · Oltin kuz — 3 · Qishki archa — 5 · Tungi bog‘ — 7 · Sehrli oltin — 10',
+                '',
+                '🔗 Taklif havolangiz:',
+                esc(invite_link_for($uid)),
+            ])]);
+            return;
+        }
+
+        if (!is_admin($uid)) { tg('answerCallbackQuery', ['callback_query_id' => $q['id'], 'text' => 'Ruxsat yo‘q']); return; }
+        tg('answerCallbackQuery', ['callback_query_id' => $q['id']]);
+        remember_user($q['from']);
+        $edit = fn($text) => tg('editMessageText', ['chat_id' => $chat, 'message_id' => $q['message']['message_id'], 'text' => $text, 'parse_mode' => 'HTML', 'reply_markup' => panel_keyboard()]);
         if ($action === 'panel:stats') $edit(stats_text());
         elseif ($action === 'panel:top') $edit(top_text());
         elseif ($action === 'panel:broadcast') {
-            remember_user($q['from']);
-            set_state((string)$q['from']['id'], 'broadcast');
+            set_state($uid, 'broadcast');
             tg('sendMessage', ['chat_id' => $chat, 'text' => "📣 Hammaga yuboriladigan xabarni yuboring (matn, rasm yoki video).\nBekor qilish: /cancel"]);
+        } elseif ($action === 'panel:start') {
+            set_state($uid, 'edit_start');
+            tg('sendMessage', ['chat_id' => $chat, 'parse_mode' => 'HTML', 'text' => implode("\n", [
+                '✏️ <b>Start xabarini o‘zgartirish</b>',
+                '',
+                'Yangi xabarni yuboring:',
+                '• <b>rasm + izoh</b> — rasm ham, matn ham almashadi',
+                '• <b>faqat matn</b> — rasm o‘zgarmaydi, matn almashadi',
+                '',
+                'Qalin, kursiv, havola va <b>premium emojilar</b> saqlanadi.',
+                '<code>{name}</code> — foydalanuvchi ismi bilan almashadi.',
+                'Rasm bilan izoh 1024 belgigacha bo‘lishi mumkin.',
+                '',
+                'Bekor qilish: /cancel',
+            ])]);
+        } elseif ($action === 'panel:buttons') {
+            set_state($uid, 'edit_buttons');
+            tg('sendMessage', ['chat_id' => $chat, 'parse_mode' => 'HTML', 'text' => buttons_help()]);
+            [$text, $entities] = buttons_as_text(start_settings()['buttons']);
+            tg('sendMessage', ['chat_id' => $chat, 'text' => $text, 'entities' => $entities]);
+        } elseif ($action === 'panel:preview') {
+            send_start($chat, $q['from']);
+        } elseif ($action === 'panel:nophoto') {
+            save_start(['photo' => '', 'photo_id' => '']);
+            tg('sendMessage', ['chat_id' => $chat, 'text' => '🖼 Rasm olib tashlandi. Start xabari endi faqat matn.']);
+        } elseif ($action === 'panel:reset') {
+            db_update(function (array &$db) { unset($db['settings']['start']); });
+            tg('sendMessage', ['chat_id' => $chat, 'text' => '♻️ Start xabari standart holatga qaytarildi.']);
+            send_start($chat, $q['from']);
         }
         return;
     }
@@ -207,21 +258,58 @@ function handle_update(array $update): void {
     $state = db_read()['users'][$fromId]['state'] ?? '';
     $isNew = remember_user($message['from']);
 
-    if (is_admin($fromId) && $state === 'broadcast') {
+    if (is_admin($fromId) && $state !== '') {
         set_state($fromId, '');
         if ($text === '/cancel') { tg('sendMessage', ['chat_id' => $chat, 'text' => 'Bekor qilindi.']); return; }
-        tg('sendMessage', ['chat_id' => $chat, 'text' => '⏳ Yuborilmoqda…']);
-        finish_response();
-        ignore_user_abort(true);
-        set_time_limit(0);
-        $ids = array_keys(db_read()['users']);
-        $sent = 0;
-        foreach ($ids as $id) {
-            if (tg('copyMessage', ['chat_id' => $id, 'from_chat_id' => $chat, 'message_id' => $message['message_id']]) !== null) $sent++;
-            usleep(45000); // stay under Telegram limits
+
+        if ($state === 'edit_start') {
+            $changes = ['mode' => 'entities'];
+            if (!empty($message['photo'])) {
+                $sizes = $message['photo'];
+                $changes += ['photo' => '', 'photo_id' => end($sizes)['file_id'], 'text' => $message['caption'] ?? '', 'entities' => $message['caption_entities'] ?? []];
+            } elseif ($text !== '') {
+                $changes += ['text' => $text, 'entities' => $message['entities'] ?? []];
+            } else {
+                tg('sendMessage', ['chat_id' => $chat, 'text' => 'Rasm yoki matn yuboring. Qaytadan: /panel']);
+                return;
+            }
+            $hasPhoto = !empty($changes['photo_id']) || (empty($message['photo']) && (start_settings()['photo_id'] || start_settings()['photo']));
+            if ($hasPhoto && u16_len($changes['text']) > 1024) {
+                tg('sendMessage', ['chat_id' => $chat, 'text' => '⚠️ Rasm bilan matn 1024 belgidan oshmasligi kerak. Qisqartirib qayta yuboring: /panel']);
+                return;
+            }
+            save_start($changes);
+            tg('sendMessage', ['chat_id' => $chat, 'text' => '✅ Start xabari saqlandi. Ko‘rinishi:']);
+            send_start($chat, $message['from']);
+            return;
         }
-        tg('sendMessage', ['chat_id' => $chat, 'text' => "✅ Xabar yuborildi: {$sent} / " . count($ids)]);
-        return;
+
+        if ($state === 'edit_buttons') {
+            [$buttons, $errors] = parse_buttons($text, $message['entities'] ?? []);
+            if ($errors) {
+                tg('sendMessage', ['chat_id' => $chat, 'text' => "⚠️ Saqlanmadi:\n" . implode("\n", $errors) . "\n\nQaytadan: /panel"]);
+                return;
+            }
+            save_start(['buttons' => $buttons]);
+            tg('sendMessage', ['chat_id' => $chat, 'text' => '✅ Tugmalar saqlandi. Ko‘rinishi:']);
+            send_start($chat, $message['from']);
+            return;
+        }
+
+        if ($state === 'broadcast') {
+            tg('sendMessage', ['chat_id' => $chat, 'text' => '⏳ Yuborilmoqda…']);
+            finish_response();
+            ignore_user_abort(true);
+            set_time_limit(0);
+            $ids = array_keys(db_read()['users']);
+            $sent = 0;
+            foreach ($ids as $id) {
+                if (tg('copyMessage', ['chat_id' => $id, 'from_chat_id' => $chat, 'message_id' => $message['message_id']]) !== null) $sent++;
+                usleep(45000); // stay under Telegram limits
+            }
+            tg('sendMessage', ['chat_id' => $chat, 'text' => "✅ Xabar yuborildi: {$sent} / " . count($ids)]);
+            return;
+        }
     }
 
     if (str_starts_with($text, '/panel')) {
@@ -235,16 +323,7 @@ function handle_update(array $update): void {
     if (str_starts_with($text, '/start')) {
         $payload = preg_split('/\s+/', $text)[1] ?? '';
         if (str_starts_with($payload, 'ref_') && $isNew) count_referral(substr($payload, 4), 'tg' . $fromId);
-        tg('sendMessage', [
-            'chat_id' => $chat,
-            'parse_mode' => 'HTML',
-            'text' => implode("\n", [
-                '🌳 Salom, <b>' . esc($message['from']['first_name'] ?? 'do‘stim') . '</b>!', '',
-                '<b>Mening Daraxtim</b> — yaqiningiz uchun 3D meva daraxti o‘stiring: 10 ta savolga javob bering, har bir javob shoxlarda mevaga aylanadi.', '',
-                '🤝 Do‘stlaringizni taklif qiling — yangi daraxt uslublari ochiladi.',
-            ]),
-            'reply_markup' => ['inline_keyboard' => [[['text' => '🌱 Daraxtimni o‘stirish', 'web_app' => ['url' => app_url()]]]]],
-        ]);
+        send_start($chat, $message['from']);
     }
 }
 
