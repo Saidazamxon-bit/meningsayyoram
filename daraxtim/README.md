@@ -32,3 +32,9 @@ Backend contract (`VITE_API_BASE_URL`, default `/api`):
 - `/panel` — admin panel for the ids in `ADMIN_IDS`: statistics, top inviters, broadcast to all bot users.
 
 Configure with `server/.env` (see `server/.env.example`: `BOT_TOKEN`, `ADMIN_IDS`, optional `PUBLIC_URL`; without it the webhook is set from the first web request). `npm run build:server` builds the app into `server/public`; upload `app.js`, `package.json`, `.env` and `public/` to the host, with `app.js` as the startup file. Works from a sub-folder (`base: './'`, relative API calls).
+
+## PHP hosting (`php-api/`)
+
+For shared PHP hosting (ISPmanager / LiteSpeed), where the domain also serves other sites, the app is deployed as a sub-folder: the static build plus `php-api/` copied to `<folder>/api/` (`index.php`, `.htaccess`, `data/.htaccess`, and a `config.php` made from `config.example.php`). It offers the same referral API and bot as `server/app.js`. After uploading, open `<folder>/api/setup?key=<secret>` once to register the webhook, commands and menu button; the secret is the first 32 hex chars of `sha256("hook:" + BOT_TOKEN)`.
+
+Live: https://6b0d6eccaf321.clouduz.ru/meningdaraxtim/ with @MeningDaraxtimBot.

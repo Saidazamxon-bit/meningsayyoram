@@ -27,3 +27,6 @@ dist-ssr
 .env
 daraxtim/server/data
 daraxtim/server/public
+daraxtim/php-api/config.php
+daraxtim/php-api/data/*
+!daraxtim/php-api/data/.htaccess
