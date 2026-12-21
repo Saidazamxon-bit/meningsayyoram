@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { LockKeyhole, Check, Sparkles, X, Star } from 'lucide-react'
-import { systems, priceForSystem, pricing, systemText } from '../data/systems'
+import { LockKeyhole, Check, Sparkles, X, Users, UserPlus } from 'lucide-react'
+import { systems, invitesForSystem, systemText } from '../data/systems'
 import { useLang } from '../i18n'
 import { worldThumbnail } from '../three/thumbnails'
 import TreeView from '../three/TreeView'
@@ -19,7 +19,7 @@ function WorldThumb({ system }) {
   )
 }
 
-export function SystemSelector({ selectedId, unlockedIds, onSelect, onPreview }) {
+export function SystemSelector({ selectedId, unlockedIds, inviteCount = 0, onSelect, onPreview }) {
   const { lang, t } = useLang()
   return (
     <div className="world-rail" role="list">
@@ -31,7 +31,7 @@ export function SystemSelector({ selectedId, unlockedIds, onSelect, onPreview })
             <button type="button" className="world-card-hit" onClick={() => (unlocked ? onSelect(system.id) : onPreview(system))} aria-label={`${systemText(system, lang).name} — ${unlocked ? t('pick') : t('view')}`}>
               <WorldThumb system={system} />
               <span className="world-card-badge">
-                {system.tier === 'free' ? t('free') : unlocked ? t('open') : <><Star size={11} fill="currentColor" /> {priceForSystem(system)}</>}
+                {system.tier === 'free' ? t('free') : unlocked ? t('open') : <><Users size={11} /> {Math.min(inviteCount, invitesForSystem(system))}/{invitesForSystem(system)}</>}
               </span>
               {!unlocked && <span className="world-card-lock"><LockKeyhole size={13} /></span>}
               {selected && <span className="world-card-check"><Check size={14} strokeWidth={3} /></span>}
@@ -47,7 +47,7 @@ export function SystemSelector({ selectedId, unlockedIds, onSelect, onPreview })
   )
 }
 
-export function PremiumModal({ system, onClose, onPurchase, onSelect, loading, message, unlocked }) {
+export function PremiumModal({ system, onClose, onInvite, onSelect, loading, message, unlocked, inviteCount = 0 }) {
   const { lang, t } = useLang()
   useEffect(() => {
     if (!system) return undefined
@@ -75,19 +75,20 @@ export function PremiumModal({ system, onClose, onPurchase, onSelect, loading, m
           <h2 id="sheet-title">{systemText(system, lang).name}</h2>
           <p>{systemText(system, lang).description}</p>
           {!isFree && (
-            <div className="price-row">
-              <span>{t('oneTime')}</span>
-              <strong><Star size={16} fill="currentColor" /> {priceForSystem(system)} <small>{pricing.currency}</small></strong>
+            <div className="price-row invite-row">
+              <span>{t('invitesNeed', { n: invitesForSystem(system) })}</span>
+              <strong><Users size={16} /> {t('invitesProgress', { have: Math.min(inviteCount, invitesForSystem(system)), need: invitesForSystem(system) })}</strong>
+              <i className="invite-bar"><b style={{ width: `${Math.min(100, (inviteCount / invitesForSystem(system)) * 100)}%` }} /></i>
             </div>
           )}
           {message && <p className="sheet-message" role="status">{message}</p>}
           <div className="sheet-actions">
             {isFree
               ? <button type="button" className="btn btn-primary" onClick={() => onSelect(system.id)}><Check size={18} /> {t('chooseThis')}</button>
-              : <button type="button" className="btn btn-primary" onClick={() => onPurchase(system)} disabled={loading}>{loading ? t('checking') : <><Star size={17} fill="currentColor" /> {t('buyStars')}</>}</button>}
+              : <button type="button" className="btn btn-primary" onClick={() => onInvite(system)} disabled={loading}>{loading ? t('checking') : <><UserPlus size={17} /> {t('inviteFriends')}</>}</button>}
             <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>{t('later')}</button>
           </div>
-          {!isFree && <small className="sheet-note"><LockKeyhole size={12} /> {t('payNote')}</small>}
+          {!isFree && <small className="sheet-note"><LockKeyhole size={12} /> {t('inviteNote')}</small>}
         </div>
       </section>
     </div>

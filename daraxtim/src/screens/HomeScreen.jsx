@@ -6,7 +6,7 @@ import TreeView from '../three/TreeView'
 import { SystemSelector } from '../components/SystemSelector'
 import { BrandMark, Countdown, SoundToggle, iconMap } from '../components/common'
 
-export default function HomeScreen({ selected, onSelectCategory, onContinue, systemId, unlockedIds, onSelectSystem, onPreviewSystem, sound, setSound }) {
+export default function HomeScreen({ selected, onSelectCategory, onContinue, systemId, unlockedIds, inviteCount, onSelectSystem, onPreviewSystem, sound, setSound }) {
   const { lang, t } = useLang()
   const categories = getCategories(lang)
   const selectedLocal = localizeCategory(selected, lang)
@@ -20,7 +20,7 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
 
       <section className="hero">
         <div className="stage hero-stage">
-          <TreeView systemId="classic" labels revealed={10} quality="high" label={t('heroLabel')} />
+          <TreeView systemId="classic" revealed={10} quality="high" label={t('heroLabel')} />
         </div>
         <div className="hero-copy">
           <span className="eyebrow"><Sparkles size={12} /> {t('heroEyebrow')}</span>
@@ -61,7 +61,7 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
           <span className="step-index">02</span>
           <div><h2 id="world-title">{t('worldTitle')}</h2><p>{t('worldLead')}</p></div>
         </div>
-        <SystemSelector selectedId={systemId} unlockedIds={unlockedIds} onSelect={onSelectSystem} onPreview={onPreviewSystem} />
+        <SystemSelector selectedId={systemId} unlockedIds={unlockedIds} inviteCount={inviteCount} onSelect={onSelectSystem} onPreview={onPreviewSystem} />
       </section>
 
       <section className="block">

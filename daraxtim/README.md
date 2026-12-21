@@ -2,8 +2,9 @@
 
 React 19 + Vite + three.js experience: answer 10 questions about someone close and grow them a personal 3D fruit tree. Every answer ripens one fruit (olma, anor, o‘rik, gilos, shaftoli, nok, behi, anjir, uzum, xurmo) with the answer shown next to it.
 
-- `src/three/TreeEngine.js` — procedural low-poly tree on a floating island, 3D fruits, particles per style (petals, snow, leaves, sparkles, fireflies); `TreeView.jsx` is the React wrapper, `thumbnails.js` renders stills.
-- `src/data/fruits.js` — fruits; `src/data/systems.js` — tree styles (Bahor bog‘i free; Sakura, Qishki archa, Oltin kuz, Sehrli oltin, Tungi bog‘ premium).
+- `src/three/TreeEngine.js` — procedural tree on an open meadow that fades into the sky, flowers and shrubs that grow up out of the grass, 3D fruits (no floating name tags; tap a fruit on the result screen to see its answer), particles per style (petals, snow, leaves, sparkles, fireflies); `TreeView.jsx` is the React wrapper, `thumbnails.js` renders stills.
+- `src/components/Snowfall.jsx` — light snowfall over the whole site.
+- `src/data/fruits.js` — fruits; `src/data/systems.js` — tree styles (Bahor bog‘i free; the others open by inviting friends: Sakura 1, Oltin kuz 3, Qishki archa 5, Tungi bog‘ 7, Sehrli oltin 10).
 - Uzbek and Russian UI (`src/i18n.jsx`), share sheet with 9:16 story and 4:5 post images (`src/services/shareService.js`).
 
 ## Development
@@ -12,6 +13,13 @@ React 19 + Vite + three.js experience: answer 10 questions about someone close a
 
 Deployed on Vercel as a separate project with root directory `daraxtim`.
 
-## Premium (Telegram Stars)
+## Styles unlocked by invites
 
-Same backend contract as Mening Sayyoram: `GET /entitlements` → `{ "systems": ["sakura"] }` and `POST /payments/telegram-stars/invoice` with `{ "systemId": "sakura" }`. Premium styles unlock only after the server confirms the payment.
+Every user has an id (`tg<telegram id>` inside the Mini App, otherwise a random id stored on the device) and an invite link: `https://<site>/?ref=<id>`, or `<VITE_TELEGRAM_APP_URL>?startapp=ref_<id>` inside Telegram. Each new person who opens the app through that link counts once, and a style opens when the count reaches its `invites` number.
+
+Backend contract (`VITE_API_BASE_URL`, default `/api`):
+
+- `POST /referrals` with `{ "referrer": "<id>", "visitor": "<id>" }` — record a visit. The server should count each visitor only once (for one referrer) and, inside Telegram, take the visitor's id from the validated `Authorization: tma <initData>` header rather than trusting the body.
+- `GET /referrals/<id>` → `{ "count": 3 }`.
+
+`npm run dev` includes an in-memory stand-in for these endpoints (`vite.config.js`), so invites can be tried locally by opening `http://localhost:5173/?ref=<id>` in a second browser profile. Production needs a real backend.

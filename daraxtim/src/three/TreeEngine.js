@@ -277,6 +277,20 @@ function soilTexture(base) {
   }, { repeat: true })
 }
 
+// White in the middle, black at the rim: used as an alphaMap so the meadow
+// melts into the sky instead of ending at a hard edge.
+function horizonFade() {
+  return canvasTexture('horizon-fade', 256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+    g.addColorStop(0, '#fff')
+    g.addColorStop(0.3, '#fff')
+    g.addColorStop(0.62, '#888')
+    g.addColorStop(1, '#000')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }, { srgb: false })
+}
+
 function disc(color = '#ffffff') {
   return canvasTexture(`disc:${color}`, 64, 64, (ctx) => {
     const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
@@ -489,8 +503,6 @@ export class TreeEngine {
       zoom: false,
       autoRotate: true,
       quality: 'high',
-      labels: false,
-      names: null,
       fruitId: 'olma',
       onPick: null,
       onReady: null,
@@ -528,12 +540,6 @@ export class TreeEngine {
     this.scene.environmentIntensity = this.look.night ? 0.15 : 0.35
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200)
     this.target = new THREE.Vector3(0, 3, 0)
-
-    if (this.options.labels) {
-      this.labelLayer = document.createElement('div')
-      this.labelLayer.className = 'space-labels'
-      host.appendChild(this.labelLayer)
-    }
 
     this.addLights()
     if (this.options.mode === 'fruit') this.buildFruitPortrait()
@@ -587,7 +593,7 @@ export class TreeEngine {
     FRUITS.forEach((fruit, index) => {
       const holder = new THREE.Group()
       const mesh = fruitMesh(fruit, this.look.metal)
-      mesh.scale.setScalar(this.look.conifer ? 1.25 : 1.45)
+      mesh.scale.setScalar(this.look.conifer ? 1.0 : 1.05)
       mesh.traverse((child) => { if (child.isMesh) child.userData.fruitIndex = index })
       holder.add(mesh)
       holder.position.copy(this.anchors[index])
@@ -602,33 +608,41 @@ export class TreeEngine {
     if (this.look.night) this.addMoon()
   }
 
+  // Open meadow that fades into the sky instead of a round floating island.
   buildIsland(random) {
     const look = this.look
-    const radius = 4.3
+    const radius = 26
+    const field = this.high ? 10 : 8
     const groundMap = groundTexture(look.ground, look.snowy)
-    groundMap.repeat.set(3, 3)
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.06, 72), new THREE.MeshStandardMaterial({ map: groundMap, roughness: 1 }))
-    top.position.y = -0.03
-    top.receiveShadow = true
-    this.garden.add(top)
-    // rounded grass lip + soil side
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.1, 10, 72), new THREE.MeshStandardMaterial({ color: look.ground, roughness: 1 }))
-    lip.rotation.x = Math.PI / 2
-    lip.position.y = -0.06
-    this.garden.add(lip)
-    const soilMap = soilTexture(look.soil)
-    soilMap.repeat.set(6, 1)
-    const soil = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.86, 0.9, 72, 1, true), new THREE.MeshStandardMaterial({ map: soilMap, roughness: 1, side: THREE.DoubleSide }))
-    soil.position.y = -0.52
-    this.garden.add(soil)
-    const bottom = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.86, 72), new THREE.MeshStandardMaterial({ color: look.soil, roughness: 1 }))
-    bottom.rotation.x = Math.PI / 2
-    bottom.position.y = -0.97
-    this.garden.add(bottom)
+    groundMap.repeat.set(16, 16)
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 96).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: groundMap, alphaMap: horizonFade(), transparent: true, roughness: 1, depthWrite: true }),
+    )
+    ground.position.y = -0.01
+    ground.receiveShadow = true
+    this.garden.add(ground)
+    // soft darker patch of soil around the trunk
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: soilTexture(look.soil), alphaMap: horizonFade(), transparent: true, roughness: 1, depthWrite: false }))
+    patch.position.y = 0.005
+    patch.receiveShadow = true
+    this.garden.add(patch)
 
-    // grass blades
+    this.growers = []
+    const grow = (object, delay, base = 1) => {
+      object.scale.setScalar(0.001)
+      this.growers.push({ object, delay, base, sway: random() * Math.PI * 2 })
+      this.garden.add(object)
+    }
+    const spot = (min, max) => {
+      const a = random() * Math.PI * 2
+      const r = min + Math.pow(random(), 1.35) * (max - min)
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r, r }
+    }
+
+    // grass blades, dense near the tree and thinning towards the horizon
     if (look.grass) {
-      const count = this.high ? 4200 : 1400
+      const count = this.high ? 11000 : 4200
       const blade = new THREE.BufferGeometry()
       blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.02, 0, 0, 0.02, 0, 0, -0.012, 0.09, 0.01, 0.012, 0.09, 0.01, 0, 0.19, 0.03], 3))
       blade.setAttribute('color', new THREE.Float32BufferAttribute([0.45, 0.5, 0.4, 0.45, 0.5, 0.4, 0.8, 0.85, 0.75, 0.8, 0.85, 0.75, 1.15, 1.15, 1.05], 3))
@@ -641,11 +655,10 @@ export class TreeEngine {
       const q = new THREE.Quaternion()
       const color = new THREE.Color()
       for (let i = 0; i < count; i += 1) {
-        const a = random() * Math.PI * 2
-        const r = Math.sqrt(random()) * (radius - 0.08)
-        const s = 0.6 + random() * 0.9
+        const { x, z, r } = spot(0.15, field)
+        const s = (0.6 + random() * 1.0) * (r < 0.7 ? 0.45 : 1)
         q.setFromEuler(new THREE.Euler((random() - 0.5) * 0.5, random() * Math.PI, (random() - 0.5) * 0.5))
-        m.compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), q, new THREE.Vector3(s, s * (r < 0.6 ? 0.4 : 1), s))
+        m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s))
         grass.setMatrixAt(i, m)
         grass.setColorAt(i, color.set(look.grass[Math.floor(random() * look.grass.length)]))
       }
@@ -656,7 +669,7 @@ export class TreeEngine {
     // fallen leaves / petals on the ground
     if (look.fallen) {
       const petals = look.fallen === 'petal'
-      const count = (this.high ? 1 : 0.5) * (petals ? 420 : 260)
+      const count = (this.high ? 1 : 0.5) * (petals ? 520 : 320)
       const map = petals ? petalTexture() : look.fallen === 'fan' ? ginkgoTexture() : mapleTexture()
       const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
       const size = petals ? 0.1 : 0.42
@@ -664,9 +677,8 @@ export class TreeEngine {
       const m = new THREE.Matrix4()
       const color = new THREE.Color()
       for (let i = 0; i < leaves.count; i += 1) {
-        const a = random() * Math.PI * 2
-        const r = 0.4 + Math.pow(random(), petals ? 0.9 : 0.7) * 3.6
-        m.compose(new THREE.Vector3(Math.cos(a) * r, 0.04 + random() * 0.05, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (random() - 0.5) * 0.4, 0, random() * 6.3)), new THREE.Vector3(1, 1, 1).multiplyScalar(0.7 + random() * 0.6))
+        const { x, z } = spot(0.4, 6)
+        m.compose(new THREE.Vector3(x, 0.04 + random() * 0.05, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (random() - 0.5) * 0.4, 0, random() * 6.3)), new THREE.Vector3(1, 1, 1).multiplyScalar(0.7 + random() * 0.6))
         leaves.setMatrixAt(i, m)
         leaves.setColorAt(i, petals ? color.set('#ffffff') : color.set(look.leaves[Math.floor(random() * look.leaves.length)]))
       }
@@ -677,13 +689,12 @@ export class TreeEngine {
     // snow drifts
     if (look.snowy) {
       const snowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, emissive: '#e6eeff', emissiveIntensity: 0.12 })
-      for (let i = 0; i < 16; i += 1) {
-        const a = random() * Math.PI * 2
-        const r = 1.2 + random() * 2.8
+      for (let i = 0; i < 26; i += 1) {
+        const { x, z } = spot(1.2, 9)
         const drift = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), snowMat)
-        const w = 0.35 + random() * 0.5
-        drift.scale.set(w, 0.12 + random() * 0.12, w * (0.6 + random() * 0.4))
-        drift.position.set(Math.cos(a) * r, 0, Math.sin(a) * r)
+        const w = 0.35 + random() * 0.7
+        drift.scale.set(w, 0.12 + random() * 0.14, w * (0.6 + random() * 0.4))
+        drift.position.set(x, 0, z)
         drift.rotation.y = random() * Math.PI
         drift.receiveShadow = true
         this.garden.add(drift)
@@ -694,7 +705,7 @@ export class TreeEngine {
     if (look.butterflies) {
       this.butterflies = []
       const colors = ['#ffcf3d', '#ffffff', '#ff9fb8']
-      for (let i = 0; i < 4; i += 1) {
+      for (let i = 0; i < 5; i += 1) {
         const group = new THREE.Group()
         const mat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], side: THREE.DoubleSide, roughness: 0.6 })
         const wingGeo = new THREE.CircleGeometry(0.09, 12)
@@ -706,46 +717,84 @@ export class TreeEngine {
         const rp = new THREE.Group(); rp.add(right)
         group.add(lp, rp)
         this.garden.add(group)
-        this.butterflies.push({ group, lp, rp, phase: random() * 6, radius: 2 + random() * 1.6, height: 1 + random() * 1.8, speed: 0.25 + random() * 0.2 })
+        this.butterflies.push({ group, lp, rp, phase: random() * 6, radius: 2 + random() * 2.4, height: 0.8 + random() * 1.8, speed: 0.25 + random() * 0.2 })
       }
     }
 
-    // flowers and stones
+    // stones
     const stoneMat = new THREE.MeshStandardMaterial({ color: look.snowy ? '#c9ced8' : '#a9a29a', roughness: 0.95 })
-    for (let i = 0; i < 9; i += 1) {
-      const a = random() * Math.PI * 2
-      const r = 1.6 + random() * 2.4
-      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1 + random() * 0.16, 1), stoneMat)
+    for (let i = 0; i < 14; i += 1) {
+      const { x, z } = spot(1.6, 9)
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1 + random() * 0.18, 1), stoneMat)
       stone.scale.set(1, 0.55, 0.85)
-      stone.position.set(Math.cos(a) * r, 0.03, Math.sin(a) * r)
+      stone.position.set(x, 0.03, z)
       stone.castShadow = true
       this.garden.add(stone)
     }
+
+    // round shrubs that grow up out of the meadow
+    if (!look.snowy) {
+      const shrubMat = new THREE.MeshStandardMaterial({ map: leafClusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 })
+      const shrubColors = look.grass || ['#4c8530']
+      for (let i = 0; i < 9; i += 1) {
+        const { x, z } = spot(3.2, 9)
+        const shrub = new THREE.Group()
+        const s = 0.35 + random() * 0.35
+        const parts = []
+        for (let k = 0; k < 34; k += 1) {
+          const dir = new THREE.Vector3(random() * 2 - 1, random() * 0.9 + 0.1, random() * 2 - 1).normalize()
+          const plane = new THREE.PlaneGeometry(0.55, 0.55)
+          plane.lookAt(dir)
+          plane.translate(dir.x * 0.55, 0.3 + dir.y * 0.45, dir.z * 0.55)
+          parts.push(plane)
+        }
+        const mesh = new THREE.Mesh(mergeGeometries(parts), shrubMat.clone())
+        mesh.material.color.set(shrubColors[i % shrubColors.length]).multiplyScalar(1.1)
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+        shrub.add(mesh)
+        shrub.position.set(x, 0, z)
+        shrub.rotation.y = random() * Math.PI
+        grow(shrub, 0.6 + random() * 1.4, s)
+      }
+    }
+
+    // flowers on stalks, each one growing up from the ground and swaying
     const flowers = look.flowers || []
     if (flowers.length) {
       const stalkMat = new THREE.MeshStandardMaterial({ color: '#4c8530', roughness: 0.9 })
-      for (let i = 0; i < 30; i += 1) {
-        const a = random() * Math.PI * 2
-        const r = 1.3 + random() * 2.8
-        const x = Math.cos(a) * r
-        const z = Math.sin(a) * r
-        const h = 0.18 + random() * 0.12
-        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, h, 4), stalkMat)
-        stalk.position.set(x, h / 2, z)
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#5b9a3a', roughness: 0.8, side: THREE.DoubleSide })
+      const eyeMat = new THREE.MeshStandardMaterial({ color: '#f2b51e', roughness: 0.6 })
+      const petalMats = new Map()
+      const count = this.high ? 180 : 80
+      for (let i = 0; i < count; i += 1) {
+        const { x, z, r } = spot(0.8, field - 0.5)
+        const h = 0.2 + random() * 0.22
         const color = flowers[Math.floor(random() * flowers.length)]
+        if (!petalMats.has(color)) petalMats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: look.night ? color : '#000000', emissiveIntensity: look.night ? 0.6 : 0 }))
+        const plant = new THREE.Group()
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, h, 5), stalkMat)
+        stalk.position.y = h / 2
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 4), leafMat)
+        leaf.scale.set(1, 0.15, 0.4)
+        leaf.position.set(0.04, h * 0.35, 0)
+        leaf.rotation.z = 0.5
         const head = new THREE.Group()
-        const petalMat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: look.night ? color : '#000000', emissiveIntensity: look.night ? 0.6 : 0 })
-        for (let p = 0; p < 5; p += 1) {
-          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), petalMat)
-          petal.scale.set(1, 0.35, 0.6)
-          petal.position.set(Math.cos((p / 5) * Math.PI * 2) * 0.035, 0, Math.sin((p / 5) * Math.PI * 2) * 0.035)
+        const petals = 5 + Math.floor(random() * 3)
+        for (let p = 0; p < petals; p += 1) {
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), petalMats.get(color))
+          petal.scale.set(1, 0.3, 0.55)
+          petal.position.set(Math.cos((p / petals) * Math.PI * 2) * 0.04, 0, Math.sin((p / petals) * Math.PI * 2) * 0.04)
+          petal.rotation.y = -(p / petals) * Math.PI * 2
           head.add(petal)
         }
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshStandardMaterial({ color: '#f2b51e' }))
-        head.add(eye)
-        head.position.set(x, h, z)
+        head.add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), eyeMat))
+        head.position.y = h
         head.rotation.set((random() - 0.5) * 0.6, 0, (random() - 0.5) * 0.6)
-        this.garden.add(stalk, head)
+        plant.add(stalk, leaf, head)
+        plant.position.set(x, 0, z)
+        plant.rotation.y = random() * Math.PI * 2
+        grow(plant, 0.3 + (r / field) * 2.2 + random() * 1.2, 1.4 + random() * 0.8)
       }
     }
   }
@@ -791,10 +840,11 @@ export class TreeEngine {
     }
     // classic round fruit-tree crown
     const c = new THREE.Vector3(0, 4.05, 0)
-    lumps.push({ c, r: 1.5, main: true })
-    ring(7, 1.45, -0.55, 0.25, 0.9, 1.15, c)
-    ring(3, 0.85, 0.75, 1.0, 0.85, 1.0, c)
-    return { lumps, trunk: 2.2, fork: 0.8 }
+    lumps.push({ c, r: 1.45, main: true })
+    ring(7, 1.5, -0.6, 0.3, 0.8, 1.15, c)
+    ring(4, 0.95, 0.65, 1.05, 0.75, 1.0, c)
+    ring(6, 2.15, -0.75, 0.1, 0.5, 0.72, c)
+    return { lumps, trunk: 2.2, fork: 0.72 }
   }
 
   buildBroadleaf(random) {
@@ -809,7 +859,7 @@ export class TreeEngine {
     const leanDir = new THREE.Vector3(Math.cos(la), 0, Math.sin(la))
     const trunkPts = [0, 0.3, 0.65, 1].map((t) => new THREE.Vector3(0, -0.05 + t * trunk, 0).addScaledVector(leanDir, Math.sin(t * Math.PI) * lean))
     const top = trunkPts[3]
-    barkParts.push(taperedTube(trunkPts, 0.34, 0.22, 14))
+    barkParts.push(taperedTube(trunkPts, 0.4, 0.21, 16))
     // continue as leader into the main lump
     barkParts.push(taperedTube([top.clone().add(new THREE.Vector3(0, -0.1, 0)), top.clone().lerp(main.c, 0.5).add(jitter(0.2)), main.c.clone().add(new THREE.Vector3(0, main.r * 0.4, 0))], 0.21, 0.05, 10))
     // root flare
@@ -848,7 +898,7 @@ export class TreeEngine {
     const density = (this.look.density ?? 1) * (this.high ? 1 : 0.55)
     const cards = []
     lumps.forEach((lump, j) => {
-      const n = Math.round(lump.r * lump.r * 62 * density)
+      const n = Math.round(lump.r * lump.r * 125 * density)
       for (let i = 0; i < n; i += 1) {
         const dir = new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1)
         if (dir.lengthSq() > 1 || dir.lengthSq() < 0.01) { i -= 1; continue }
@@ -875,7 +925,7 @@ export class TreeEngine {
       emissiveIntensity: this.look.leafGlow ? 1 : 0,
     })
     addWind(material, this.wind, 0.035)
-    const size = this.look.cardSize || 1.0
+    const size = (this.look.cardSize || 1.0) * 0.72
     const foliage = new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size).translate(0, size * 0.3, 0), material, cards.length)
     foliage.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: map2, alphaTest: 0.5 })
     const m = new THREE.Matrix4()
@@ -884,13 +934,13 @@ export class TreeEngine {
     cards.forEach(({ p, normal }, i) => {
       q.setFromUnitVectors(UP, normal.clone().lerp(UP, 0.3).normalize())
       q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((random() - 0.5) * 1.1, random() * Math.PI * 2, (random() - 0.5) * 0.8)))
-      const s = 0.75 + random() * 0.5
+      const s = 0.7 + random() * 0.6
       m.compose(p, q, new THREE.Vector3(s, s, s))
       foliage.setMatrixAt(i, m)
       // cheap ambient occlusion: darker towards the inside and the underside
       const out = THREE.MathUtils.clamp(p.distanceTo(center) / reach, 0, 1)
       const up = THREE.MathUtils.clamp((p.y - bottom) / Math.max(0.1, crownTop - bottom), 0, 1)
-      color.set(this.look.leaves[Math.floor(random() * this.look.leaves.length)]).multiplyScalar(0.5 + out * 0.35 + up * 0.3)
+      color.set(this.look.leaves[Math.floor(random() * this.look.leaves.length)]).multiplyScalar((0.42 + out * 0.4 + up * 0.32) * (0.88 + random() * 0.24))
       foliage.setColorAt(i, color)
     })
     foliage.castShadow = true
@@ -1191,14 +1241,6 @@ export class TreeEngine {
     this.selected = typeof index === 'number' ? index : null
   }
 
-  setNames(names) {
-    this.options.names = names
-    this.labels?.forEach((entry) => {
-      entry.label.querySelector('span').textContent = names?.[entry.fruit.id] ?? entry.fruit.name
-      entry.w = 0
-    })
-  }
-
   // ---------- camera / input ----------
   setupControls() {
     const controls = new OrbitControls(this.camera, this.renderer.domElement)
@@ -1208,7 +1250,7 @@ export class TreeEngine {
     controls.enableZoom = this.options.zoom
     controls.rotateSpeed = 0.6
     controls.minPolarAngle = 0.6
-    controls.maxPolarAngle = 1.62
+    controls.maxPolarAngle = 1.48
     controls.autoRotate = this.options.autoRotate
     controls.autoRotateSpeed = 0.6
     controls.target.copy(this.target)
@@ -1264,7 +1306,7 @@ export class TreeEngine {
       return
     }
     const top = (this.treeTop || 7) + 0.3
-    const bottom = -1.4
+    const bottom = -0.5
     const width = 8.9
     const height = top - bottom
     this.target.set(0, (top + bottom) / 2 + 0.1, 0)
@@ -1289,6 +1331,7 @@ export class TreeEngine {
 
   settle() {
     if (this.tree) this.tree.scale.setScalar(this.treeTarget)
+    this.growers?.forEach((item) => item.object.scale.setScalar(item.base))
     this.fruits.forEach((item) => {
       item.scale = item.target
       item.holder.scale.setScalar(Math.max(0.001, item.scale))
@@ -1327,6 +1370,13 @@ export class TreeEngine {
       })
       if (this.halo) this.halo.material.opacity = 0.85 + Math.sin(t * 1.2) * 0.15
     }
+    this.growers?.forEach((item) => {
+      const k = THREE.MathUtils.clamp((t - item.delay) / 1.4, 0, 1)
+      const ease = k === 1 ? 1 : 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * 0.12
+      item.object.scale.setScalar(Math.max(0.001, item.base * ease))
+      item.object.rotation.z = Math.sin(t * 1.3 + item.sway) * 0.05
+      item.object.rotation.x = Math.cos(t * 1.1 + item.sway) * 0.03
+    })
     if (this.butterflies) {
       this.butterflies.forEach(({ group, lp, rp, phase, radius, height, speed }) => {
         const a = t * speed + phase
@@ -1340,7 +1390,6 @@ export class TreeEngine {
 
     if (this.particles) this.updateParticles(dt, t)
     this.controls?.update()
-    if (this.labelLayer) this.updateLabels()
     this.renderer.render(this.scene, this.camera)
   }
 
@@ -1372,48 +1421,6 @@ export class TreeEngine {
     if (type === 'firefly' || type === 'spark') this.particles.material.opacity = 0.75 + Math.sin(t * 4) * 0.2
   }
 
-  // ---------- fruit name tags ----------
-  updateLabels() {
-    if (!this.labels) {
-      this.labels = this.fruits.map((item) => {
-        const label = document.createElement('button')
-        label.type = 'button'
-        label.className = 'space-label'
-        label.style.setProperty('--dot', item.fruit.color)
-        label.innerHTML = '<i></i><span></span>'
-        label.querySelector('span').textContent = this.options.names?.[item.fruit.id] ?? item.fruit.name
-        label.addEventListener('click', () => this.options.onPick?.(item.index))
-        this.labelLayer.appendChild(label)
-        return { label, item, fruit: item.fruit }
-      })
-    }
-    const width = this.host.clientWidth
-    const height = this.host.clientHeight
-    const v = this._v || (this._v = new THREE.Vector3())
-    const placed = []
-    const order = [...this.labels].sort((a, b) => (b.item.index === this.selected) - (a.item.index === this.selected))
-    for (const entry of order) {
-      const visible = entry.item.target && entry.item.scale > 0.6
-      entry.item.holder.getWorldPosition(v)
-      const depth = v.distanceTo(this.camera.position)
-      v.project(this.camera)
-      const hide = () => {
-        if (entry.visible !== false) { entry.label.style.opacity = '0'; entry.label.style.pointerEvents = 'none'; entry.visible = false }
-      }
-      if (!visible || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { hide(); continue }
-      const x = ((v.x + 1) / 2) * width
-      const y = ((1 - v.y) / 2) * height + 16
-      if (!entry.w) entry.w = entry.label.offsetWidth || 64
-      const box = { l: x - entry.w / 2 - 2, r: x + entry.w / 2 + 2, t: y - 1, b: y + 22 }
-      if (placed.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) { hide(); continue }
-      placed.push(box)
-      entry.label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`
-      entry.label.style.zIndex = String(1000 - Math.round(depth * 10))
-      if (entry.visible !== true) { entry.label.style.opacity = '1'; entry.label.style.pointerEvents = 'auto'; entry.visible = true }
-      entry.label.classList.toggle('is-active', entry.item.index === this.selected)
-    }
-  }
-
   snapshot() {
     this.renderer.render(this.scene, this.camera)
     return this.renderer.domElement.toDataURL('image/png')
@@ -1438,6 +1445,5 @@ export class TreeEngine {
     this.envTexture?.dispose()
     this.renderer.dispose()
     element.remove()
-    this.labelLayer?.remove()
   }
 }

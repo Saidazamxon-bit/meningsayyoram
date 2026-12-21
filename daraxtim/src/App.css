@@ -175,31 +175,6 @@
 .space-canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
 .result-stage .space-canvas, .sheet-stage .space-canvas { touch-action: none; }
 
-.space-labels { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.space-label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px 3px 6px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 4px 16px rgba(31, 58, 43, 0.1);
-  color: var(--ink);
-  font: 800 11.5px/1.2 var(--body);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.4s, background 0.2s, color 0.2s;
-  will-change: transform;
-  cursor: pointer;
-}
-.space-label i { width: 9px; height: 9px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--dot); }
-.space-label.is-active { background: var(--tomato); color: #fff; }
-.space-label.is-active i { background: var(--sun); }
-.hero-stage .space-label { pointer-events: none !important; cursor: default; }
 
 .space-loader { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .space-loader span {
@@ -972,3 +947,12 @@
 .btn-stack { display: grid; text-align: left; line-height: 1.2; }
 .btn-stack small { font-size: 11.5px; font-weight: 700; opacity: 0.85; }
 .text-link { margin-top: 2px; padding: 8px 14px; border: 0; background: none; color: var(--muted); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+
+/* site-wide snowfall */
+.snowfall { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; }
+
+/* invite progress in the style sheet */
+.invite-row { flex-wrap: wrap; row-gap: 10px; }
+.invite-row strong { font-family: var(--body); font-size: 15px; }
+.invite-bar { flex-basis: 100%; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.65); overflow: hidden; }
+.invite-bar b { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.4s ease; }

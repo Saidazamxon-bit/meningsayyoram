@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { systems } from './data/systems'
-import { paymentService } from './services/paymentService'
+import { systems, isUnlocked } from './data/systems'
+import { referralService, inviteLink } from './services/referralService'
 import { sound as sfx } from './services/sound'
 import { hashString } from './three/noise'
 import { PremiumModal } from './components/SystemSelector'
+import Snowfall from './components/Snowfall'
 import HomeScreen from './screens/HomeScreen'
 import NameScreen from './screens/NameScreen'
 import QuestionsScreen from './screens/QuestionsScreen'
@@ -33,10 +34,11 @@ export default function App() {
   const [sound, setSound] = useState(initial?.sound ?? true)
   const [lang, setLang] = useState(() => (initial?.lang === 'ru' || initial?.lang === 'uz' ? initial.lang : detectLang()))
   const tr = useCallback((key, vars) => translate(lang, key, vars), [lang])
-  const [unlockedIds, setUnlockedIds] = useState([])
+  const [inviteCount, setInviteCount] = useState(0)
+  const unlockedIds = useMemo(() => systems.filter((system) => isUnlocked(system, inviteCount)).map((system) => system.id), [inviteCount])
   const [previewSystem, setPreviewSystem] = useState(null)
-  const [paymentLoading, setPaymentLoading] = useState(false)
-  const [paymentMessage, setPaymentMessage] = useState('')
+  const [inviteLoading, setInviteLoading] = useState(false)
+  const [inviteMessage, setInviteMessage] = useState('')
 
   useEffect(() => { sfx.setEnabled(sound) }, [sound])
   useEffect(() => { document.documentElement.lang = lang }, [lang])
@@ -45,7 +47,7 @@ export default function App() {
     if (next === lang) return
     sfx.tap()
     if (selected) setAnswers((current) => translateAnswers(selected.id, current, lang, next))
-    setPaymentMessage('')
+    setInviteMessage('')
     setLang(next)
   }, [lang, selected])
   const langValue = useMemo(() => ({ lang, setLang: changeLang }), [lang, changeLang])
@@ -68,16 +70,23 @@ export default function App() {
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [screen])
 
+  // Count this visit for whoever invited us, then load our own invite count.
   const initialSystemId = initial?.systemId
+  const refreshInvites = useCallback(() => referralService.getInviteCount().then((count) => {
+    setInviteCount(count)
+    return count
+  }), [])
   useEffect(() => {
     let active = true
-    paymentService.getEntitlements().then((ids) => {
-      if (!active) return
-      setUnlockedIds(ids)
-      if (initialSystemId && ids.includes(initialSystemId)) setSystemId(initialSystemId)
-    }).catch(() => { /* premium stays locked when the backend is unreachable */ })
-    return () => { active = false }
-  }, [initialSystemId])
+    referralService.registerVisit().catch(() => { /* counted next time */ })
+    refreshInvites().then((count) => {
+      const saved = systems.find((system) => system.id === initialSystemId)
+      if (active && saved && isUnlocked(saved, count)) setSystemId(saved.id)
+    }).catch(() => { /* styles stay locked when the backend is unreachable */ })
+    const onFocus = () => { refreshInvites().catch(() => {}) }
+    window.addEventListener('focus', onFocus)
+    return () => { active = false; window.removeEventListener('focus', onFocus) }
+  }, [initialSystemId, refreshInvites])
 
   // The personal seed shapes the tree's branches.
   // Seeded from the Uzbek form of the answers so switching language keeps the same world.
@@ -95,48 +104,41 @@ export default function App() {
       sfx.select()
       setSystemId(id)
       setPreviewSystem(null)
-      setPaymentMessage('')
+      setInviteMessage('')
     } else {
       setPreviewSystem(system)
-      setPaymentMessage('')
+      setInviteMessage('')
     }
   }, [unlockedIds])
 
-  const purchaseSystem = async (system) => {
-    if (paymentLoading) return
-    setPaymentLoading(true)
-    setPaymentMessage('')
+  // Share the personal invite link; friends who open it unlock styles.
+  const inviteFriends = async (system) => {
+    if (inviteLoading) return
+    sfx.tap()
+    setInviteLoading(true)
+    setInviteMessage('')
+    const url = inviteLink()
+    const text = tr('inviteText')
     try {
-      const { invoiceLink } = await paymentService.createStarsInvoice(system.id)
-      const telegram = window.Telegram?.WebApp
-      if (!invoiceLink || !telegram?.openInvoice) {
-        setPaymentMessage(tr('payTelegramOnly'))
-        setPaymentLoading(false)
-        return
+      const webApp = window.Telegram?.WebApp
+      if (webApp?.initData && webApp.openTelegramLink) {
+        webApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
+      } else if (navigator.share) {
+        await navigator.share({ title: 'Mening Daraxtim', text, url })
+      } else {
+        await navigator.clipboard.writeText(`${text} ${url}`)
+        setInviteMessage(tr('linkCopied'))
       }
-      telegram.openInvoice(invoiceLink, async (status) => {
-        if (status !== 'paid') {
-          setPaymentLoading(false)
-          setPaymentMessage(status === 'cancelled' ? tr('payCancelled') : tr('payFailed'))
-          return
-        }
-        try {
-          const verifiedIds = await paymentService.getEntitlements()
-          setUnlockedIds(verifiedIds)
-          if (verifiedIds.includes(system.id)) {
-            setSystemId(system.id)
-            setPreviewSystem(null)
-            setPaymentMessage(tr('payOk'))
-          } else setPaymentMessage(tr('payPending'))
-        } catch {
-          setPaymentMessage(tr('payNoServer'))
-        } finally {
-          setPaymentLoading(false)
-        }
-      })
+      const count = await refreshInvites().catch(() => null)
+      if (count !== null && isUnlocked(system, count)) {
+        setSystemId(system.id)
+        setPreviewSystem(null)
+      } else if (count === null) setInviteMessage(tr('inviteNoServer'))
+      else setInviteMessage((current) => current || tr('inviteSent'))
     } catch (error) {
-      setPaymentMessage(lang === 'uz' && error.message ? error.message : tr('payError'))
-      setPaymentLoading(false)
+      if (error?.name !== 'AbortError') setInviteMessage(tr('inviteNoServer'))
+    } finally {
+      setInviteLoading(false)
     }
   }
 
@@ -165,6 +167,7 @@ export default function App() {
   return (
     <LangContext.Provider value={langValue}>
     <div className="app">
+      <Snowfall />
       {screen === 'home' && (
         <HomeScreen
           selected={selected}
@@ -172,8 +175,9 @@ export default function App() {
           onContinue={() => { sfx.tap(); setScreen('name') }}
           systemId={systemId}
           unlockedIds={unlockedIds}
+          inviteCount={inviteCount}
           onSelectSystem={selectSystem}
-          onPreviewSystem={(system) => { sfx.tap(); setPreviewSystem(system); setPaymentMessage('') }}
+          onPreviewSystem={(system) => { sfx.tap(); setPreviewSystem(system); setInviteMessage('') }}
           sound={sound}
           setSound={setSound}
         />
@@ -192,10 +196,11 @@ export default function App() {
         system={previewSystem}
         unlocked={previewSystem ? unlockedIds.includes(previewSystem.id) : false}
         onClose={() => setPreviewSystem(null)}
-        onPurchase={purchaseSystem}
+        onInvite={inviteFriends}
+        inviteCount={inviteCount}
         onSelect={selectSystem}
-        loading={paymentLoading}
-        message={paymentMessage}
+        loading={inviteLoading}
+        message={inviteMessage}
       />
     </div>
     </LangContext.Provider>

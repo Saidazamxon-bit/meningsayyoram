@@ -86,7 +86,7 @@ export default function QuestionsScreen({ category, name, answers, setAnswers, s
       </div>
 
       <div className="stage q-stage">
-        <TreeView systemId={systemId} labels revealed={revealed} seed={seed} quality="high" label={t('planetsShown', { n: revealed })} />
+        <TreeView systemId={systemId} revealed={revealed} seed={seed} quality="high" label={t('planetsShown', { n: revealed })} />
         <span className="q-reward">
           <FruitImage id={rewardFor(index).id} color={rewardFor(index).color} size={26} /><span>{t('rewardA')}<b>{fruitText(rewardFor(index), lang).name}</b>{t('rewardB')}</span>
         </span>

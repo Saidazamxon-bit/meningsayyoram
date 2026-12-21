@@ -1,5 +1,3 @@
-import { fruitNames } from '../data/fruits'
-import { useLang } from '../i18n'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { TreeEngine } from './TreeEngine'
 
@@ -14,13 +12,12 @@ function webglAvailable() {
 
 const TreeView = forwardRef(function TreeView({
   mode = 'tree', systemId = 'classic', seed = 7, revealed = 10,
-  interactive = false, zoom = false, autoRotate = true, quality = 'high', labels = false, fruitId,
+  interactive = false, zoom = false, autoRotate = true, quality = 'high', fruitId,
   selected = null, onPick, className = '', label,
 }, ref) {
   const hostRef = useRef(null)
   const engineRef = useRef(null)
   const pickRef = useRef(onPick)
-  const { lang } = useLang()
   const [ready, setReady] = useState(false)
   const [supported] = useState(webglAvailable)
 
@@ -32,7 +29,7 @@ const TreeView = forwardRef(function TreeView({
     if (!supported || !hostRef.current) return undefined
     setReady(false)
     const engine = new TreeEngine(hostRef.current, {
-      mode, systemId, seed, revealed, interactive, zoom, autoRotate, quality, labels, fruitId, names: fruitNames(lang),
+      mode, systemId, seed, revealed, interactive, zoom, autoRotate, quality, fruitId,
       onPick: (index) => pickRef.current?.(index),
       onReady: () => setReady(true),
     })
@@ -43,11 +40,10 @@ const TreeView = forwardRef(function TreeView({
     }
     // revealed/selected are pushed live below without rebuilding the scene
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, systemId, seed, interactive, zoom, autoRotate, quality, labels, fruitId, supported])
+  }, [mode, systemId, seed, interactive, zoom, autoRotate, quality, fruitId, supported])
 
   useEffect(() => { engineRef.current?.setRevealed(revealed) }, [revealed])
   useEffect(() => { engineRef.current?.select(selected) }, [selected])
-  useEffect(() => { engineRef.current?.setNames(fruitNames(lang)) }, [lang])
 
   return (
     <div className={`space-view tree-view style-${systemId} ${ready ? 'is-ready' : ''} ${className}`} role="img" aria-label={label}>

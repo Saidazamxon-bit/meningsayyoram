@@ -1,0 +1,75 @@
+// Premium tree styles open by inviting friends: every new person who opens
+// the app through your link counts once. The backend keeps the counts.
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api'
+// Optional Telegram Mini App link, e.g. https://t.me/MeningDaraxtimBot/app
+const TELEGRAM_APP_URL = import.meta.env.VITE_TELEGRAM_APP_URL || ''
+const ID_KEY = 'mening-daraxtim-uid'
+const SENT_KEY = 'mening-daraxtim-ref-sent'
+
+function telegram() {
+  return window.Telegram?.WebApp
+}
+
+function authorization() {
+  const initData = telegram()?.initData
+  return initData ? { Authorization: `tma ${initData}` } : {}
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...authorization(), ...options.headers },
+    credentials: 'include',
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(payload.message || 'request failed')
+  return payload
+}
+
+// Telegram user id inside the Mini App, otherwise a random id kept on this device.
+export function myId() {
+  const tgId = telegram()?.initDataUnsafe?.user?.id
+  if (tgId) return `tg${tgId}`
+  try {
+    let id = localStorage.getItem(ID_KEY)
+    if (!id) {
+      id = `w${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`
+      localStorage.setItem(ID_KEY, id)
+    }
+    return id
+  } catch {
+    return ''
+  }
+}
+
+const cleanId = (value) => (/^[a-z0-9]{3,40}$/i.test(value || '') ? value : '')
+
+function incomingReferrer() {
+  const start = telegram()?.initDataUnsafe?.start_param || ''
+  if (start.startsWith('ref_')) return cleanId(start.slice(4))
+  return cleanId(new URLSearchParams(window.location.search).get('ref'))
+}
+
+export function inviteLink() {
+  const id = myId()
+  if (TELEGRAM_APP_URL && telegram()?.initData) return `${TELEGRAM_APP_URL}?startapp=ref_${id}`
+  return id ? `${window.location.origin}/?ref=${id}` : window.location.origin
+}
+
+export const referralService = {
+  // Tell the server this visitor came from someone's link (only once per device).
+  async registerVisit() {
+    const referrer = incomingReferrer()
+    const visitor = myId()
+    if (!referrer || !visitor || referrer === visitor) return
+    try { if (localStorage.getItem(SENT_KEY)) return } catch { /* private mode */ }
+    await request('/referrals', { method: 'POST', body: JSON.stringify({ referrer, visitor }) })
+    try { localStorage.setItem(SENT_KEY, referrer) } catch { /* private mode */ }
+  },
+  async getInviteCount() {
+    const id = myId()
+    if (!id) return 0
+    const result = await request(`/referrals/${encodeURIComponent(id)}`)
+    return Number(result.count) || 0
+  },
+}

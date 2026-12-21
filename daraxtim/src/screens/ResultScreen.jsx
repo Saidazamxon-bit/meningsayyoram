@@ -10,6 +10,7 @@ import { createShareImage } from '../services/shareService'
 import { fruitArt, treeArt } from '../three/thumbnails'
 import { iconMap, SoundToggle } from '../components/common'
 import { sound } from '../services/sound'
+import { inviteLink } from '../services/referralService'
 
 
 export function CreatingScreen({ name, onDone }) {
@@ -128,7 +129,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
 
   const copyLink = async () => {
     sound.tap()
-    const url = window.location.origin
+    const url = inviteLink()
     try {
       await navigator.clipboard.writeText(`${t('shareText', { name })} ${url}`)
       flash(t('linkCopied'))
@@ -139,7 +140,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
 
   const share = async () => {
     sound.tap()
-    const url = window.location.origin
+    const url = inviteLink()
     const text = t('shareText', { name })
     try {
       if (window.Telegram?.WebApp?.openTelegramLink && window.Telegram.WebApp.initData) {
@@ -185,7 +186,6 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
           revealed={10}
           interactive
           zoom
-          labels
           selected={picked}
           onPick={pick}
           label={t('view3dOf', { name })}
