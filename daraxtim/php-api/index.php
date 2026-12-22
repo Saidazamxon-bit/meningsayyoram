@@ -191,10 +191,18 @@ function finish_response(): void {
 function send_test_invite($chat, array $test): void {
     $caption = '🌳 <b>' . esc($test['name']) . "ning daraxti</b>\n\n🤝 " . esc($test['name']) . ' sizni do‘stlik testiga chaqirdi: uni qanchalik yaxshi bilasiz? 10 ta savol — har bir to‘g‘ri javob uning daraxtiga meva bo‘lib qo‘shiladi 🍎';
     $markup = ['inline_keyboard' => [[['text' => '🍎 Testni boshlash', 'web_app' => ['url' => app_url() . '?test=' . $test['id']], 'style' => 'success']]]];
-    $body = ['chat_id' => $chat, 'photo' => app_url() . 'share.jpg', 'caption' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => $markup];
-    if (tg('sendPhoto', $body)) return;
-    unset($body['reply_markup']['inline_keyboard'][0][0]['style']);
-    if (tg('sendPhoto', $body)) return;
+    $photo = share_photo();
+    $body = ['chat_id' => $chat, 'photo' => $photo['file_id'] ?: $photo['url'], 'caption' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => $markup];
+    $sent = tg('sendPhoto', $body);
+    if (!$sent) {
+        unset($body['reply_markup']['inline_keyboard'][0][0]['style']);
+        $sent = tg('sendPhoto', $body);
+    }
+    if (!$sent && $photo['file_id'] !== '') $sent = tg('sendPhoto', ['photo' => $photo['url']] + $body);
+    if ($sent) {
+        remember_share_photo($sent, $photo['version']);
+        return;
+    }
     tg('sendMessage', ['chat_id' => $chat, 'text' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => $body['reply_markup']]);
 }
 

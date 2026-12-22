@@ -133,6 +133,26 @@ function submit_guess(string $id, array $body): ?array {
     return ['score' => $outcome['score'], 'total' => 10, 'correct' => $outcome['correct'], 'own' => $outcome['own'], 'rank' => $rank, 'results' => $results];
 }
 
+// The share picture: Telegram's own copy (file_id) once known, otherwise a
+// versioned URL. Telegram remembers a URL that failed once, so the address has
+// to change whenever the picture does.
+function share_photo(): array {
+    $version = substr((string)@md5_file(dirname(__DIR__) . '/share.jpg'), 0, 8);
+    $cache = json_decode((string)@file_get_contents(__DIR__ . '/data/share.json'), true) ?: [];
+    return [
+        'url' => app_url() . 'share.jpg?v=' . $version,
+        'file_id' => ($cache['version'] ?? '') === $version ? (string)($cache['file_id'] ?? '') : '',
+        'version' => $version,
+    ];
+}
+
+function remember_share_photo($message, string $version): void {
+    $sizes = is_array($message) ? ($message['photo'] ?? []) : [];
+    if (!$sizes) return;
+    if (!is_dir(__DIR__ . '/data')) mkdir(__DIR__ . '/data', 0700, true);
+    file_put_contents(__DIR__ . '/data/share.json', json_encode(['version' => $version, 'file_id' => end($sizes)['file_id']]), LOCK_EX);
+}
+
 // A rich card for Telegram's share dialog (WebApp.shareMessage).
 function prepare_share(string $id): ?array {
     $tgUser = request_user();
@@ -143,8 +163,6 @@ function prepare_share(string $id): ?array {
     $result = [
         'type' => 'photo',
         'id' => substr(hash('sha256', $id . microtime()), 0, 32),
-        'photo_url' => app_url() . 'share.jpg',
-        'thumbnail_url' => app_url() . 'share.jpg',
         'caption' => "🌳 <b>" . esc($name) . "ning daraxti</b>\n\n🤝 Do‘stlik testi: meni qanchalik yaxshi bilasiz? 10 ta savolga javob bering va daraxtimga meva qo‘shing! 🍎",
         'parse_mode' => 'HTML',
         'reply_markup' => ['inline_keyboard' => [
@@ -152,6 +170,8 @@ function prepare_share(string $id): ?array {
             [['text' => '🌱 O‘zimga ham daraxt yasash', 'url' => $bot ? "https://t.me/{$bot}?start=ref_{$test['owner']}" : app_url()]],
         ]],
     ];
+    $photo = share_photo();
+    $result += $photo['file_id'] !== '' ? ['photo_file_id' => $photo['file_id']] : ['photo_url' => $photo['url'], 'thumbnail_url' => $photo['url'], 'photo_width' => 1280, 'photo_height' => 640];
     $body = ['user_id' => (int)$tgUser['id'], 'result' => $result, 'allow_user_chats' => true, 'allow_bot_chats' => true, 'allow_group_chats' => true, 'allow_channel_chats' => true];
     $prepared = tg('savePreparedInlineMessage', $body);
     if (!$prepared) {
