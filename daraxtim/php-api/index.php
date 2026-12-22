@@ -207,6 +207,10 @@ function send_test_invite($chat, array $test): void {
 }
 
 function handle_update(array $update): void {
+    if (isset($update['inline_query'])) {
+        answer_inline_query($update['inline_query']);
+        return;
+    }
     if (isset($update['callback_query'])) {
         $q = $update['callback_query'];
         $action = $q['data'] ?? '';
@@ -224,7 +228,7 @@ function handle_update(array $update): void {
                 '',
                 '🔗 Taklif havolangiz:',
                 esc(invite_link_for($uid)),
-            ])]);
+            ]), 'reply_markup' => ['inline_keyboard' => [[card_button('🎁 Do‘stlarga yuborish')]]]]);
             return;
         }
 
@@ -374,6 +378,9 @@ try {
         send_json(['count' => count_referral($body['referrer'] ?? '', $visitor)]);
     } elseif (str_starts_with($route, 'referrals/') && $method === 'GET') {
         send_json(['count' => invite_count(substr($route, strlen('referrals/')))]);
+    } elseif ($route === 'invite/prepare' && $method === 'POST') {
+        $result = prepare_invite();
+        $result ? send_json($result) : send_json(['message' => 'share unavailable'], 422);
     } elseif ($route === 'tests' && $method === 'POST') {
         try {
             send_json(create_test(json_decode((string)file_get_contents('php://input'), true) ?: []));
@@ -403,7 +410,7 @@ try {
             'username' => bot_username(),
             'commands' => tg('setMyCommands', ['commands' => $commands]),
             'menu' => tg('setChatMenuButton', ['menu_button' => ['type' => 'web_app', 'text' => 'Daraxtim', 'web_app' => ['url' => app_url()]]]),
-            'webhook' => tg('setWebhook', ['url' => app_url() . "api/bot/{$SECRET}", 'allowed_updates' => ['message', 'callback_query']]),
+            'webhook' => tg('setWebhook', ['url' => app_url() . "api/bot/{$SECRET}", 'allowed_updates' => ['message', 'callback_query', 'inline_query']]),
         ];
         foreach ($ADMIN_IDS as $id) {
             $results["admin_$id"] = tg('setMyCommands', ['commands' => array_merge($commands, [['command' => 'panel', 'description' => 'Admin panel']]), 'scope' => ['type' => 'chat', 'chat_id' => (int)$id]]);

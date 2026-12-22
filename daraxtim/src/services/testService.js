@@ -61,24 +61,29 @@ export const testService = {
   guess(id, { name, guesses }) {
     return request(`/tests/${id}/guess`, { method: 'POST', body: JSON.stringify({ visitor: myId(), name, guesses }) })
   },
-  async prepare(id) {
-    const result = await request(`/tests/${id}/prepare`, { method: 'POST', body: '{}' })
-    return result.preparedId
-  },
 }
+
+// Telegram's share dialog with a card (picture and buttons) made by the server.
+// Returns false when this Telegram version or the server can't do it.
+async function shareCard(path) {
+  const webApp = window.Telegram?.WebApp
+  if (!webApp?.initData || !webApp.shareMessage) return false
+  try {
+    const { preparedId } = await request(path, { method: 'POST', body: '{}' })
+    if (!preparedId) return false
+    await new Promise((resolve) => { webApp.shareMessage(preparedId, () => resolve()) })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const shareInviteCard = () => shareCard('/invite/prepare')
 
 // Telegram's own share dialog with a picture card; falls back to the share link.
 export async function shareTest(test, text) {
   const webApp = window.Telegram?.WebApp
-  if (webApp?.initData && webApp.shareMessage) {
-    try {
-      const preparedId = await testService.prepare(test.id)
-      if (preparedId) {
-        await new Promise((resolve) => webApp.shareMessage(preparedId, () => resolve()))
-        return 'telegram'
-      }
-    } catch { /* fall back to a plain link */ }
-  }
+  if (await shareCard(`/tests/${test.id}/prepare`)) return 'telegram'
   if (webApp?.initData && webApp.openTelegramLink) {
     webApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(test.link)}&text=${encodeURIComponent(text)}`)
     return 'telegram'

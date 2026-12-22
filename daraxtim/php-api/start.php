@@ -85,8 +85,7 @@ function start_keyboard(array $buttons, string $userId, bool $styled = true): ar
         $action = $b['action'] ?? 'app';
         if ($action === 'app') $btn['web_app'] = ['url' => app_url()];
         elseif ($action === 'invite') {
-            $share = 'Mening Daraxtim — yaqiningiz uchun 3D meva daraxti o‘stiring 🌳';
-            $btn['url'] = 'https://t.me/share/url?url=' . rawurlencode(invite_link_for($userId)) . '&text=' . rawurlencode($share);
+            $btn = card_button($b['text']);
         } elseif ($action === 'stats') $btn['callback_data'] = 'me:invites';
         else $btn['url'] = $action;
         if ($styled && !empty($b['style'])) $btn['style'] = $b['style'];
@@ -161,7 +160,7 @@ function send_start($chatId, array $from, ?array $settings = null): void {
 
 // ---------- admin: buttons as text ----------
 // One button per line:  <text> | <action> | <colour>
-//   action: app (web app) · invite (share invite link) · stats (my invites) · https://link
+//   action: app (web app) · invite (send a card with buttons) · stats (my invites) · https://link
 //   colour: yashil · qizil · ko‘k · kulrang
 // A premium emoji at the very start of the line becomes the button icon.
 function parse_buttons(string $text, array $entities): array {
@@ -227,7 +226,7 @@ function buttons_help(): string {
         'Har bir qatorda bitta tugma:',
         '<code>Matn | amal | rang</code>',
         '',
-        '<b>amal</b>: <code>app</code> — ilovani ochadi · <code>invite</code> — taklif havolasini ulashadi · <code>stats</code> — takliflar soni · yoki <code>https://…</code> havola',
+        '<b>amal</b>: <code>app</code> — ilovani ochadi · <code>invite</code> — do‘stga tugmali karta yuboradi · <code>stats</code> — takliflar soni · yoki <code>https://…</code> havola',
         '<b>rang</b>: yashil · qizil · ko‘k · kulrang',
         'Qator boshidagi premium emoji tugma belgisiga aylanadi.',
         '',

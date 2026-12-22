@@ -183,31 +183,86 @@ function remember_share_photo($message, string $version): void {
     file_put_contents(__DIR__ . '/data/share.json', json_encode(['version' => $version, 'file_id' => end($sizes)['file_id']]), LOCK_EX);
 }
 
-// A rich card for Telegram's share dialog (WebApp.shareMessage).
+// ---------- cards: a picture with buttons, sent into any chat ----------
+function photo_card(string $caption, array $rows, array $photo): array {
+    $file = $photo['file_id'] !== ''
+        ? ['photo_file_id' => $photo['file_id']]
+        : ['photo_url' => $photo['url'], 'thumbnail_url' => $photo['url'], 'photo_width' => 1280, 'photo_height' => 640];
+    return ['type' => 'photo', 'id' => bin2hex(random_bytes(12)), 'caption' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => ['inline_keyboard' => $rows]] + $file;
+}
+
+function test_card(string $id, array $test): array {
+    $bot = bot_username();
+    return photo_card(
+        '🌳 <b>' . esc($test['name']) . "ning daraxti</b>\n\n🤝 Do‘stlik testi: meni qanchalik yaxshi bilasiz? 10 ta savolga javob bering va daraxtimga meva qo‘shing! 🍎",
+        [
+            [['text' => '🍎 Testni yechish', 'url' => test_link($id), 'style' => 'success']],
+            [['text' => '🌱 O‘zimga ham daraxt yasash', 'url' => $bot ? "https://t.me/{$bot}?start=ref_{$test['owner']}" : app_url()]],
+        ],
+        share_photo()
+    );
+}
+
+function invite_card(string $userId): array {
+    $st = start_settings();
+    $photo = share_photo();
+    // the /start picture (also when the admin replaced it), else the share picture
+    if (!empty($st['photo_id'])) $photo = ['file_id' => $st['photo_id'], 'url' => app_url() . 'start.jpg'];
+    elseif (!empty($st['photo'])) $photo = ['file_id' => '', 'url' => preg_match('#^https?://#', $st['photo']) ? $st['photo'] : app_url() . $st['photo']];
+    return photo_card(
+        "🌳 <b>Mening Daraxtim</b>\n\nMen o‘z 3D meva daraxtimni bezayapman — sen ham o‘zingnikini beza! 🍎\n\n❓ 10 ta savol — har bir javob bitta meva\n✨ Bepul",
+        [[['text' => '🌳 Daraxt bezash', 'url' => invite_link_for($userId), 'style' => 'success']]],
+        $photo
+    );
+}
+
+// The same card without the parts Telegram might refuse: button colours, cached picture.
+function plain_card(array $card): array {
+    foreach ($card['reply_markup']['inline_keyboard'] as &$row) foreach ($row as &$button) unset($button['style']);
+    unset($row, $button);
+    if (isset($card['photo_file_id'])) {
+        unset($card['photo_file_id']);
+        $url = share_photo()['url'];
+        $card += ['photo_url' => $url, 'thumbnail_url' => $url, 'photo_width' => 1280, 'photo_height' => 640];
+    }
+    return $card;
+}
+
+function save_prepared(string $userId, array $card): ?array {
+    foreach ([$card, plain_card($card)] as $result) {
+        $prepared = tg('savePreparedInlineMessage', ['user_id' => (int)$userId, 'result' => $result, 'allow_user_chats' => true, 'allow_bot_chats' => true, 'allow_group_chats' => true, 'allow_channel_chats' => true]);
+        if ($prepared) return ['preparedId' => $prepared['id']];
+    }
+    return null;
+}
+
+// For WebApp.shareMessage inside the app.
 function prepare_share(string $id): ?array {
     $tgUser = request_user();
     $test = db_read()['tests'][$id] ?? null;
-    if (!$tgUser || !$test) return null;
-    $bot = bot_username();
-    $name = $test['name'];
-    $result = [
-        'type' => 'photo',
-        'id' => substr(hash('sha256', $id . microtime()), 0, 32),
-        'caption' => "🌳 <b>" . esc($name) . "ning daraxti</b>\n\n🤝 Do‘stlik testi: meni qanchalik yaxshi bilasiz? 10 ta savolga javob bering va daraxtimga meva qo‘shing! 🍎",
-        'parse_mode' => 'HTML',
-        'reply_markup' => ['inline_keyboard' => [
-            [['text' => '🍎 Testni yechish', 'url' => test_link($id), 'style' => 'success']],
-            [['text' => '🌱 O‘zimga ham daraxt yasash', 'url' => $bot ? "https://t.me/{$bot}?start=ref_{$test['owner']}" : app_url()]],
-        ]],
-    ];
-    $photo = share_photo();
-    $result += $photo['file_id'] !== '' ? ['photo_file_id' => $photo['file_id']] : ['photo_url' => $photo['url'], 'thumbnail_url' => $photo['url'], 'photo_width' => 1280, 'photo_height' => 640];
-    $body = ['user_id' => (int)$tgUser['id'], 'result' => $result, 'allow_user_chats' => true, 'allow_bot_chats' => true, 'allow_group_chats' => true, 'allow_channel_chats' => true];
-    $prepared = tg('savePreparedInlineMessage', $body);
-    if (!$prepared) {
-        // retry without the button colour in case this Bot API version rejects it
-        unset($body['result']['reply_markup']['inline_keyboard'][0][0]['style']);
-        $prepared = tg('savePreparedInlineMessage', $body);
+    return $tgUser && $test ? save_prepared((string)$tgUser['id'], test_card($id, $test)) : null;
+}
+
+function prepare_invite(): ?array {
+    $tgUser = request_user();
+    return $tgUser ? save_prepared((string)$tgUser['id'], invite_card((string)$tgUser['id'])) : null;
+}
+
+// "@bot" typed in any chat: the person's newest test, then the invite card.
+function answer_inline_query(array $query): void {
+    $userId = (string)$query['from']['id'];
+    $newest = null;
+    foreach (db_read()['tests'] as $id => $test) {
+        if ($test['owner'] === 'tg' . $userId && (!$newest || $test['created'] >= $newest[1]['created'])) $newest = [(string)$id, $test];
     }
-    return $prepared ? ['preparedId' => $prepared['id']] : null;
+    $cards = $newest ? [test_card($newest[0], $newest[1])] : [];
+    $cards[] = invite_card($userId);
+    foreach ([$cards, array_map('plain_card', $cards)] as $results) {
+        if (tg('answerInlineQuery', ['inline_query_id' => $query['id'], 'results' => $results, 'is_personal' => true, 'cache_time' => 0])) return;
+    }
+}
+
+// Opens the chat list, then puts "@bot" into the chosen chat, where the cards appear.
+function card_button(string $text): array {
+    return ['text' => $text, 'switch_inline_query_chosen_chat' => ['query' => '', 'allow_user_chats' => true, 'allow_group_chats' => true, 'allow_channel_chats' => true]];
 }

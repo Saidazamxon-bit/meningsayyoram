@@ -10,7 +10,7 @@ import NameScreen from './screens/NameScreen'
 import QuestionsScreen from './screens/QuestionsScreen'
 import ResultScreen, { CreatingScreen } from './screens/ResultScreen'
 import GuessScreen, { ResultsOnlyScreen } from './screens/GuessScreen'
-import { incomingTestId, incomingResultsId } from './services/testService'
+import { incomingTestId, incomingResultsId, shareInviteCard } from './services/testService'
 import { LangContext, detectLang, translate } from './i18n'
 import { translateAnswers } from './data'
 import './App.css'
@@ -135,7 +135,9 @@ export default function App() {
     const text = tr('inviteText')
     try {
       const webApp = window.Telegram?.WebApp
-      if (webApp?.initData && webApp.openTelegramLink) {
+      if (await shareInviteCard()) {
+        // sent (or closed) in Telegram's own dialog
+      } else if (webApp?.initData && webApp.openTelegramLink) {
         webApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
       } else if (navigator.share) {
         await navigator.share({ title: 'Mening Daraxtim', text, url })
