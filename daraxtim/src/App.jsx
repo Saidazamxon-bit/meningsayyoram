@@ -12,13 +12,20 @@ import ResultScreen, { CreatingScreen } from './screens/ResultScreen'
 import GuessScreen, { ResultsOnlyScreen } from './screens/GuessScreen'
 import { incomingTestId, incomingResultsId, shareInviteCard } from './services/testService'
 import { LangContext, detectLang, translate } from './i18n'
-import { translateAnswers } from './data'
+import { QUESTIONS_VERSION, translateAnswers } from './data'
 import './App.css'
 
 const STORAGE_KEY = 'mening-daraxtim-state-v1'
 
 function loadState() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null } catch { return null }
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
+    if (!saved) return null
+    if (saved.questions === QUESTIONS_VERSION) return saved
+    // answers to older questions don't fit the current ones: keep only the settings
+    const { name, systemId, sound, lang } = saved
+    return { name, systemId, sound, lang }
+  } catch { return null }
 }
 
 export default function App() {
@@ -79,7 +86,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ screen, selected, name, answers, questionIndex, systemId, sound, lang })) } catch { /* private mode */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ questions: QUESTIONS_VERSION, screen, selected, name, answers, questionIndex, systemId, sound, lang })) } catch { /* private mode */ }
   }, [screen, selected, name, answers, questionIndex, systemId, sound, lang])
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [screen])
