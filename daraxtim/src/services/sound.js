@@ -35,7 +35,7 @@ function haptic(kind = 'light') {
   try {
     const webApp = window.Telegram?.WebApp
     if (webApp?.HapticFeedback) {
-      if (kind === 'success') webApp.HapticFeedback.notificationOccurred('success')
+      if (kind === 'success' || kind === 'error') webApp.HapticFeedback.notificationOccurred(kind)
       else webApp.HapticFeedback.impactOccurred(kind)
     } else if (navigator.vibrate) navigator.vibrate(kind === 'success' ? [12, 40, 18] : 8)
   } catch { /* haptics are optional */ }
@@ -50,6 +50,7 @@ export const sound = {
     tone(1174, { start: 0.12, duration: 0.45, volume: 0.025 })
     haptic('medium')
   },
+  wrong() { tone(233, { duration: 0.22, volume: 0.05, type: 'triangle', glide: 165 }); haptic('error') },
   finale() {
     ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, { start: i * 0.12, duration: 1.4, volume: 0.045 }))
     tone(130.8, { duration: 2.2, volume: 0.05, type: 'triangle' })

@@ -386,6 +386,9 @@ try {
     } elseif (preg_match('#^tests/([A-Za-z0-9]{8})/guess$#', $route, $m) && $method === 'POST') {
         $result = submit_guess($m[1], json_decode((string)file_get_contents('php://input'), true) ?: []);
         $result ? send_json($result) : send_json(['message' => 'not found'], 404);
+    } elseif (preg_match('#^tests/([A-Za-z0-9]{8})/answer$#', $route, $m) && $method === 'POST') {
+        $result = answer_question($m[1], json_decode((string)file_get_contents('php://input'), true) ?: []);
+        $result ? send_json($result) : send_json(['message' => 'not found'], 404);
     } elseif (preg_match('#^tests/([A-Za-z0-9]{8})/prepare$#', $route, $m) && $method === 'POST') {
         $result = prepare_share($m[1]);
         $result ? send_json($result) : send_json(['message' => 'share unavailable'], 422);

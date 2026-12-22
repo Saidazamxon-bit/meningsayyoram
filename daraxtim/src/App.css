@@ -611,7 +611,7 @@
   transition: border-color 0.2s, background 0.2s, transform 0.15s;
 }
 @keyframes option-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.option:hover { background: #fff3d1; }
+@media (hover: hover) { .option:not(:disabled):hover { background: #fff3d1; } }
 .option:active { transform: scale(0.97); box-shadow: 0 3px 11px rgba(31, 58, 43, 0.1); }
 .option.is-active { background: #e4f2df; border-color: var(--brand); box-shadow: 0 0 0 1.5px var(--brand), var(--shadow-lg); }
 .option-key {
@@ -999,3 +999,19 @@
 .friends-board .who { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .friends-board .pts { font-weight: 800; font-size: 16px; }
 .friends-board .pts small { color: var(--faint); font-size: 12px; }
+
+/* Instant right / wrong feedback */
+.guess .option.is-right { background: #dcf3dc; border-color: #2f8a4f; box-shadow: 0 0 0 1.5px #2f8a4f; }
+.guess .option.is-right .option-key { background: #2f8a4f; color: #fff; }
+.guess .option.is-right .option-tick { color: #2f8a4f; }
+.guess .option.is-wrong { background: #fde3dd; border-color: #cf4a34; box-shadow: 0 0 0 1.5px #cf4a34; animation: guess-shake 0.35s; }
+.guess .option.is-wrong .option-key { background: #cf4a34; color: #fff; }
+.guess .option.is-wrong .option-tick { color: #cf4a34; }
+.guess .option.is-dim { opacity: 0.5; animation: none; }
+.guess .segment.is-right { background: #2f8a4f; }
+.guess .segment.is-wrong { background: #cf4a34; }
+.guess-verdict { padding: 11px 14px; border-radius: 14px; font-size: 14.5px; font-weight: 800; text-align: center; }
+.guess-verdict.is-right { background: #dcf3dc; color: #226b3c; }
+.guess-verdict.is-wrong { background: #fde3dd; color: #a63420; }
+@keyframes guess-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .guess .option.is-wrong { animation: none; } }

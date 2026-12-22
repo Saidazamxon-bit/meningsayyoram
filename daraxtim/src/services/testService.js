@@ -53,6 +53,11 @@ export const testService = {
   get(id) {
     return request(`/tests/${id}`)
   },
+  // Checks one answer; without an index it only returns the answers given earlier.
+  async answer(id, index = -1, guess = -1) {
+    const { answers } = await request(`/tests/${id}/answer`, { method: 'POST', body: JSON.stringify({ visitor: myId(), index, guess }) })
+    return Object.fromEntries(answers.map((item) => [item.index, item]))
+  },
   guess(id, { name, guesses }) {
     return request(`/tests/${id}/guess`, { method: 'POST', body: JSON.stringify({ visitor: myId(), name, guesses }) })
   },

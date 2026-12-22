@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Crown, Sparkles, Sprout, Trophy, X } from 'lucide-react'
 import { FRUITS } from '../data/fruits'
 import { systems } from '../data/systems'
@@ -17,9 +17,17 @@ export default function GuessScreen({ testId, onDone }) {
   const [step, setStep] = useState('intro') // intro | questions | sending | result
   const [name, setName] = useState(() => window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name?.slice(0, 24) || '')
   const [index, setIndex] = useState(0)
-  const [guesses, setGuesses] = useState([])
+  const [answers, setAnswers] = useState({}) // index -> { guess, correct }, checked by the server
+  const [tapped, setTapped] = useState(null)
+  const [notice, setNotice] = useState('')
+  const alive = useRef(true)
   const [result, setResult] = useState(null)
   const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -45,30 +53,68 @@ export default function GuessScreen({ testId, onDone }) {
   const questions = test.questions
   const owner = test.name
 
-  const submit = async (all) => {
+  const listOf = (map) => questions.map((_, i) => map[i]?.guess ?? -1)
+
+  const submit = async (map) => {
     setStep('sending')
     try {
-      const outcome = await testService.guess(testId, { name: name.trim(), guesses: all })
-      setResult(outcome)
+      const outcome = await testService.guess(testId, { name: name.trim(), guesses: listOf(map) })
+      setResult({ ...outcome, guesses: outcome.guesses || listOf(map) })
       setStep('result')
       sound.finale()
     } catch {
-      setError(t('guessError'))
+      // given answers are kept on the server, so starting again continues from here
+      setNotice(t('guessError'))
+      setStep('intro')
     }
   }
 
-  const choose = (optionIndex) => {
+  // The first unanswered question, or the result when all are answered.
+  const advance = (map) => {
+    const next = questions.findIndex((_, i) => !map[i])
+    if (next === -1) submit(map)
+    else {
+      setIndex(next)
+      setStep('questions')
+    }
+  }
+
+  const start = async () => {
     if (pending) return
+    sound.tap()
     setPending(true)
-    sound.select()
-    const next = [...guesses]
-    next[index] = optionIndex
-    setGuesses(next)
-    setTimeout(() => {
+    setNotice('')
+    try {
+      const map = { ...answers, ...(await testService.answer(testId)) }
+      setAnswers(map)
+      advance(map)
+    } catch {
+      setNotice(t('guessError'))
+    } finally {
       setPending(false)
-      if (index < questions.length - 1) setIndex(index + 1)
-      else submit(next)
-    }, 260)
+    }
+  }
+
+  const choose = async (optionIndex) => {
+    if (pending || answers[index]) return
+    setPending(true)
+    setNotice('')
+    setTapped(optionIndex)
+    try {
+      const map = { ...answers, ...(await testService.answer(testId, index, optionIndex)) }
+      setAnswers(map)
+      const right = map[index].guess === map[index].correct
+      if (right) sound.planet()
+      else sound.wrong()
+      // leave time to read the right answer after a miss
+      await new Promise((resolve) => setTimeout(resolve, right ? 1200 : 2200))
+      if (alive.current) advance(map)
+    } catch {
+      setNotice(t('guessError'))
+    } finally {
+      setTapped(null)
+      setPending(false)
+    }
   }
 
   if (step === 'intro') {
@@ -81,7 +127,7 @@ export default function GuessScreen({ testId, onDone }) {
         <div className="stage name-stage">
           <TreeView systemId={systemId} seed={seed} revealed={Math.min(10, test.total)} quality="high" label={t('worldOf', { name: owner })} />
         </div>
-        <form className="name-card" onSubmit={(event) => { event.preventDefault(); if (name.trim()) { sound.tap(); setStep('questions') } }}>
+        <form className="name-card" onSubmit={(event) => { event.preventDefault(); if (name.trim()) start() }}>
           <span className="eyebrow">{t('guessEyebrow')}</span>
           <h1>{t('guessTitle', { name: owner })}</h1>
           <p>{t('guessLead', { name: owner })}</p>
@@ -89,7 +135,8 @@ export default function GuessScreen({ testId, onDone }) {
             <input id="guess-name" value={name} onChange={(event) => setName(event.target.value.slice(0, 24))} placeholder={t('guessNamePlaceholder')} autoComplete="given-name" />
             <span className="field-count">{name.length}/24</span>
           </label>
-          <button type="submit" className="btn btn-primary btn-block" disabled={!name.trim()}>{t('guessStart')} <ArrowRight size={18} /></button>
+          <button type="submit" className="btn btn-primary btn-block" disabled={!name.trim() || pending}>{t('guessStart')} <ArrowRight size={18} /></button>
+          {notice && <p className="guess-verdict is-wrong" role="alert">{notice}</p>}
           {test.total > 0 && <small className="guess-note"><Trophy size={13} /> {t('resultsCount', { n: test.total })}</small>}
         </form>
       </main>
@@ -98,35 +145,44 @@ export default function GuessScreen({ testId, onDone }) {
 
   if (step === 'questions' || step === 'sending') {
     const current = questions[index]
-    const answered = guesses.filter((value) => value !== undefined).length
+    const checked = answers[index]
+    const isRight = (i) => answers[i] && answers[i].guess === answers[i].correct
+    const rightCount = questions.filter((_, i) => isRight(i)).length
     return (
       <main className="screen questions guess">
         <header className="topbar">
-          <button type="button" className="icon-button" onClick={() => (index > 0 ? setIndex(index - 1) : setStep('intro'))} aria-label={t('back')} disabled={step === 'sending'}><ArrowLeft size={19} /></button>
+          <button type="button" className="icon-button" onClick={() => setStep('intro')} aria-label={t('back')} disabled={pending || step === 'sending'}><ArrowLeft size={19} /></button>
           <div className="q-title"><small>{t('guessEyebrow')}</small><strong>{t('worldOf', { name: owner })}</strong></div>
           <span className="q-counter">{index + 1}<small>/{questions.length}</small></span>
         </header>
         <div className="segments">
-          {questions.map((_, i) => <span key={i} className={`segment ${guesses[i] !== undefined ? 'is-done' : ''} ${i === index ? 'is-current' : ''}`} />)}
+          {questions.map((_, i) => <span key={i} className={`segment ${answers[i] ? (isRight(i) ? 'is-right' : 'is-wrong') : ''} ${i === index ? 'is-current' : ''}`} />)}
         </div>
         <div className="stage q-stage">
-          <TreeView systemId={systemId} revealed={answered} seed={seed} quality="high" label={t('planetsShown', { n: answered })} />
+          <TreeView systemId={systemId} revealed={rightCount} seed={seed} quality="high" label={t('planetsShown', { n: rightCount })} />
         </div>
         <section className="q-card from-right" key={index} aria-live="polite">
           <span className="eyebrow">{t('guessAsks', { name: owner })}</span>
           <h1>{current.q}</h1>
           <div className="options" role="radiogroup">
             {current.options.map((option, optionIndex) => {
-              const active = guesses[index] === optionIndex
+              const active = checked ? checked.guess === optionIndex : tapped === optionIndex
+              const state = checked ? (checked.correct === optionIndex ? 'is-right' : active ? 'is-wrong' : 'is-dim') : active ? 'is-active' : ''
               return (
-                <button type="button" role="radio" aria-checked={active} key={option} className={`option ${active ? 'is-active' : ''}`} onClick={() => choose(optionIndex)} disabled={step === 'sending'} style={{ '--i': optionIndex }}>
+                <button type="button" role="radio" aria-checked={active} key={option} className={`option ${state}`} onClick={() => choose(optionIndex)} disabled={pending || Boolean(checked) || step === 'sending'} style={{ '--i': optionIndex }}>
                   <span className="option-key">{String.fromCharCode(65 + optionIndex)}</span>
                   <span className="option-text">{option}</span>
-                  <span className="option-tick">{active && <Check size={14} strokeWidth={3} />}</span>
+                  <span className="option-tick">{state === 'is-right' ? <Check size={18} strokeWidth={3} /> : state === 'is-wrong' ? <X size={18} strokeWidth={3} /> : null}</span>
                 </button>
               )
             })}
           </div>
+          {checked && step !== 'sending' && (
+            <p className={`guess-verdict ${isRight(index) ? 'is-right' : 'is-wrong'}`} role="status">
+              {isRight(index) ? t('guessRight') : t('guessWrong', { answer: current.options[checked.correct] })}
+            </p>
+          )}
+          {notice && !checked && <p className="guess-verdict is-wrong" role="alert">{notice}</p>}
           {step === 'sending' && <p className="guess-note">{t('guessChecking')}</p>}
         </section>
       </main>
@@ -156,14 +212,14 @@ export default function GuessScreen({ testId, onDone }) {
         <ol>
           {questions.map((question, i) => {
             const right = result.correct[i]
-            const ok = guesses[i] === right
+            const ok = result.guesses[i] === right
             return (
               <li key={i} className={ok ? 'is-ok' : 'is-miss'}>
                 <FruitImage id={FRUITS[i % FRUITS.length].id} color={FRUITS[i % FRUITS.length].color} size={40} />
                 <div>
                   <small>{question.q}</small>
                   <strong>{ok ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />} {question.options[right]}</strong>
-                  {!ok && guesses[i] !== undefined && <span>{t('guessYour')}: {question.options[guesses[i]]}</span>}
+                  {!ok && result.guesses[i] >= 0 && <span>{t('guessYour')}: {question.options[result.guesses[i]]}</span>}
                 </div>
               </li>
             )

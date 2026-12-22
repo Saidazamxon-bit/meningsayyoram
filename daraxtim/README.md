@@ -26,7 +26,7 @@ With `npm run api` running, invites can be tried locally by opening `http://loca
 
 ## Friendship test
 
-When a tree is finished, its answers become a test (`POST /api/tests`; each question keeps the owner's answer among its options, shuffled). The share link is `t.me/<bot>?start=test_<id>`: the bot answers with a picture card and a "Testni boshlash" button that opens the app at `?test=<id>`. The friend guesses the owner's 10 answers; the server scores them (`POST /api/tests/<id>/guess`, correct answers are sent only after the guess), keeps the best-score board, counts the friend as an invite and messages the owner with a link to `?results=<id>`. Inside Telegram the share button first tries `WebApp.shareMessage` with a card prepared by `savePreparedInlineMessage` (`POST /api/tests/<id>/prepare`), then falls back to a share link.
+When a tree is finished, its answers become a test (`POST /api/tests`; each question keeps the owner's answer among its options, shuffled). The share link is `t.me/<bot>?start=test_<id>`: the bot answers with a picture card and a "Testni boshlash" button that opens the app at `?test=<id>`. The friend guesses the owner's 10 answers and sees right or wrong after each tap (`POST /api/tests/<id>/answer`; the first tap is locked per visitor, and a reopened test resumes); the server scores them (`POST /api/tests/<id>/guess`, a correct answer is sent only after its question is answered), keeps the best-score board, counts the friend as an invite and messages the owner with a link to `?results=<id>`. Inside Telegram the share button first tries `WebApp.shareMessage` with a card prepared by `savePreparedInlineMessage` (`POST /api/tests/<id>/prepare`), then falls back to a share link.
 
 ## PHP hosting (`php-api/`)
 

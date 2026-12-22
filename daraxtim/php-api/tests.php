@@ -86,6 +86,32 @@ function get_test(string $id): ?array {
     ];
 }
 
+// One tap on an option: tell the friend right away whether it is right.
+// The first tap is locked per visitor, since the reply reveals the answer.
+// Always returns every answer locked so far, so a reopened test can resume.
+function answer_question(string $id, array $body): ?array {
+    $tgUser = request_user();
+    $visitor = $tgUser ? 'tg' . $tgUser['id'] : (string)($body['visitor'] ?? '');
+    $index = (int)($body['index'] ?? -1);
+    $guess = (int)($body['guess'] ?? -1);
+    return db_update(function (array &$db) use ($id, $visitor, $index, $guess) {
+        if (!isset($db['tests'][$id])) return null;
+        $test = &$db['tests'][$id];
+        $question = $test['questions'][$index] ?? null;
+        $given = $question && $guess >= 0 && $guess < count($question['options']);
+        // the owner just looks around, and a visitor without an id can't be remembered
+        $locks = valid_id($visitor) && $visitor !== $test['owner'];
+        $answers = $locks ? ($test['progress'][$visitor] ?? []) : [];
+        if ($given && !isset($answers[$index])) {
+            $answers[$index] = $guess;
+            if ($locks) $test['progress'][$visitor] = $answers;
+        }
+        $list = [];
+        foreach ($answers as $i => $g) $list[] = ['index' => $i, 'guess' => $g, 'correct' => $test['questions'][$i]['correct']];
+        return ['answers' => $list];
+    });
+}
+
 function submit_guess(string $id, array $body): ?array {
     $tgUser = request_user();
     $visitor = $tgUser ? 'tg' . $tgUser['id'] : (string)($body['visitor'] ?? '');
@@ -99,6 +125,10 @@ function submit_guess(string $id, array $body): ?array {
             return ['own' => true, 'correct' => $correct, 'score' => 10, 'owner' => $test['owner'], 'ownerName' => $test['name']];
         }
         $correct = array_map(fn($q) => $q['correct'], $test['questions']);
+        // answers already locked question by question win over the submitted list
+        $locked = valid_id($visitor) ? ($test['progress'][$visitor] ?? []) : [];
+        foreach ($correct as $i => $_) $guesses[$i] = $locked[$i] ?? $guesses[$i] ?? -1;
+        if (valid_id($visitor)) $test['progress'][$visitor] = $guesses;
         $score = 0;
         foreach ($correct as $i => $c) if (($guesses[$i] ?? -1) === $c) $score++;
         $entry = ['name' => $name, 'score' => $score, 'at' => time(), 'uid' => valid_id($visitor) ? $visitor : ''];
@@ -111,7 +141,7 @@ function submit_guess(string $id, array $body): ?array {
         }
         if (!$replaced) $test['results'][] = $entry;
         if (count($test['results']) > 500) array_shift($test['results']);
-        return ['own' => false, 'correct' => $correct, 'score' => $score, 'owner' => $test['owner'], 'ownerName' => $test['name'], 'first' => !$replaced];
+        return ['own' => false, 'correct' => $correct, 'score' => $score, 'owner' => $test['owner'], 'ownerName' => $test['name'], 'first' => !$replaced, 'guesses' => $guesses];
     });
     if (!$outcome) return null;
     if (!$outcome['own']) {
@@ -130,7 +160,7 @@ function submit_guess(string $id, array $body): ?array {
     $results = public_results(db_read()['tests'][$id]);
     $rank = 1;
     foreach ($results as $r) { if ($r['score'] > $outcome['score']) $rank++; }
-    return ['score' => $outcome['score'], 'total' => 10, 'correct' => $outcome['correct'], 'own' => $outcome['own'], 'rank' => $rank, 'results' => $results];
+    return ['score' => $outcome['score'], 'total' => 10, 'correct' => $outcome['correct'], 'guesses' => $outcome['guesses'] ?? null, 'own' => $outcome['own'], 'rank' => $rank, 'results' => $results];
 }
 
 // The share picture: Telegram's own copy (file_id) once known, otherwise a
