@@ -4,6 +4,7 @@ import { FRUITS } from '../data/fruits'
 import { systems } from '../data/systems'
 import { useLang, LangToggle } from '../i18n'
 import TreeView from '../three/TreeView'
+import Emoji from '../components/Emoji'
 import FruitImage from '../components/FruitImage'
 import { sound } from '../services/sound'
 import { testService } from '../services/testService'
@@ -179,7 +180,7 @@ export default function GuessScreen({ testId, onDone }) {
           </div>
           {checked && step !== 'sending' && (
             <p className={`guess-verdict ${isRight(index) ? 'is-right' : 'is-wrong'}`} role="status">
-              {isRight(index) ? t('guessRight') : t('guessWrong', { answer: current.options[checked.correct] })}
+              {isRight(index) ? <Emoji>{t('guessRight')}</Emoji> : t('guessWrong', { answer: current.options[checked.correct] })}
             </p>
           )}
           {notice && !checked && <p className="guess-verdict is-wrong" role="alert">{notice}</p>}
@@ -202,7 +203,7 @@ export default function GuessScreen({ testId, onDone }) {
       </div>
       <section className="guess-card">
         <span className="guess-score">{score}<small>/10</small></span>
-        <h1>{verdict}</h1>
+        <h1><Emoji>{verdict}</Emoji></h1>
         {!result.own && <p>{t('guessRank', { rank: result.rank })}</p>}
         <button type="button" className="btn btn-primary btn-block" onClick={() => { sound.tap(); onDone() }}><Sprout size={18} /> {t('guessOwnTree')}</button>
       </section>

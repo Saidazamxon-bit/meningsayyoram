@@ -4,6 +4,7 @@ import { getQuestions, localizeCategory } from '../data'
 import { useLang, LangToggle } from '../i18n'
 import { systems, systemText } from '../data/systems'
 import { FRUITS, fruitText } from '../data/fruits'
+import Emoji from '../components/Emoji'
 import FruitImage from '../components/FruitImage'
 import TreeView from '../three/TreeView'
 import { createShareImage } from '../services/shareService'
@@ -273,7 +274,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
           <button type="button" className="btn btn-primary" onClick={() => { sound.tap(); setShareOpen(true) }}><Share2 size={17} /> {t('share')}</button>
           <button type="button" className="icon-button big" onClick={savePoster} disabled={busy} aria-label={t('savePoster')} title={t('savePoster')}><Download size={18} /></button>
         </div>
-        {toast && <span className="toast" role="status">{toast}</span>}
+        {toast && <span className="toast" role="status"><Emoji>{toast}</Emoji></span>}
       </div>
 
       {shareOpen && (

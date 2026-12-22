@@ -63,7 +63,20 @@ function default_start(): array {
 
 function start_settings(): array {
     $saved = db_read()['settings']['start'] ?? [];
-    return array_merge(default_start(), $saved);
+    $st = array_merge(default_start(), $saved);
+    // Telegram's copy of our own picture is only good while the file is the same
+    if (start_photo_version($st) !== ($st['photo_version'] ?? '') && $st['photo'] !== '') $st['photo_id'] = '';
+    return $st;
+}
+
+function start_photo_version(array $st): string {
+    if ($st['photo'] === '' || preg_match('#^https?://#', $st['photo'])) return '';
+    return substr((string)@md5_file(dirname(__DIR__) . '/' . $st['photo']), 0, 8);
+}
+
+function start_photo_url(array $st): string {
+    if ($st['photo'] === '' || preg_match('#^https?://#', $st['photo'])) return $st['photo'];
+    return app_url() . $st['photo'] . '?v=' . start_photo_version($st);
 }
 
 function save_start(array $changes): void {
@@ -123,7 +136,7 @@ function send_start($chatId, array $from, ?array $settings = null): void {
         $format = ['entities' => $entities];
         $entityKey = 'entities';
     }
-    $photo = $st['photo_id'] ?: ($st['photo'] ? (preg_match('#^https?://#', $st['photo']) ? $st['photo'] : app_url() . $st['photo']) : '');
+    $photo = $st['photo_id'] ?: start_photo_url($st);
 
     // Try the full version first, then fall back step by step so /start
     // always answers: without button colours, without premium emoji, without picture.
@@ -150,7 +163,7 @@ function send_start($chatId, array $from, ?array $settings = null): void {
             // remember Telegram's copy of a picture sent by link
             if ($withPhoto && empty($st['photo_id']) && !empty($result['result']['photo'])) {
                 $sizes = $result['result']['photo'];
-                save_start(['photo_id' => end($sizes)['file_id']]);
+                save_start(['photo_id' => end($sizes)['file_id'], 'photo_version' => start_photo_version($st)]);
             }
             return;
         }

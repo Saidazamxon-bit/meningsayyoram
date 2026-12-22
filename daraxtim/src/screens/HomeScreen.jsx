@@ -2,6 +2,7 @@ import { Check, ChevronRight, Sprout, Sparkles, MousePointerClick, ListChecks, T
 import { getCategories, localizeCategory } from '../data'
 import { useLang, LangToggle } from '../i18n'
 import { systems, systemText } from '../data/systems'
+import Emoji from '../components/Emoji'
 import TreeView from '../three/TreeView'
 import { SystemSelector } from '../components/SystemSelector'
 import { BrandMark, Countdown, SoundToggle, iconMap } from '../components/common'
@@ -32,7 +33,7 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
       <section className={`block who-block ${selected ? '' : 'is-waiting'}`} aria-labelledby="who-title">
         <div className="block-head">
           <span className="step-index">01</span>
-          <div><h2 id="who-title">{t('whoTitle')}</h2><p>{t('whoLead')}</p></div>
+          <div><h2 id="who-title">{t('whoTitle')}</h2><p><Emoji>{t('whoLead')}</Emoji></p></div>
         </div>
         <div className="category-grid">
           {categories.map((category, n) => {
@@ -77,7 +78,7 @@ export default function HomeScreen({ selected, onSelectCategory, onContinue, sys
         </div>
       </section>
 
-      <footer className="footer">{t('footer')}</footer>
+      <footer className="footer"><Emoji>{t('footer')}</Emoji></footer>
 
       <div className="dock">
         <div className="dock-inner">

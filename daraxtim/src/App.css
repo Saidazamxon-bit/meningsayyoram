@@ -1015,3 +1015,6 @@
 .guess-verdict.is-wrong { background: #fde3dd; color: #a63420; }
 @keyframes guess-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .guess .option.is-wrong { animation: none; } }
+
+/* iOS emoji pictures inside text */
+.emoji { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; }

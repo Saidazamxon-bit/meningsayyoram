@@ -207,8 +207,8 @@ function invite_card(string $userId): array {
     $st = start_settings();
     $photo = share_photo();
     // the /start picture (also when the admin replaced it), else the share picture
-    if (!empty($st['photo_id'])) $photo = ['file_id' => $st['photo_id'], 'url' => app_url() . 'start.jpg'];
-    elseif (!empty($st['photo'])) $photo = ['file_id' => '', 'url' => preg_match('#^https?://#', $st['photo']) ? $st['photo'] : app_url() . $st['photo']];
+    if (!empty($st['photo_id'])) $photo = ['file_id' => $st['photo_id'], 'url' => start_photo_url($st)];
+    elseif (!empty($st['photo'])) $photo = ['file_id' => '', 'url' => start_photo_url($st)];
     return photo_card(
         "🌳 <b>Mening Daraxtim</b>\n\nMen o‘z 3D meva daraxtimni bezayapman — sen ham o‘zingnikini beza! 🍎\n\n❓ 10 ta savol — har bir javob bitta meva\n✨ Bepul",
         [[['text' => '🌳 Daraxt bezash', 'url' => invite_link_for($userId), 'style' => 'success']]],
