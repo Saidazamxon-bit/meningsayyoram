@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:server": "vite build && rm -rf server/public && cp -r dist server/public"
+    "api": "php -S 127.0.0.1:8787 php-api/router.php"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

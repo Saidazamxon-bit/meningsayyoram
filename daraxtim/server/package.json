@@ -1,9 +1,0 @@
-{
-  "name": "meningdaraxtim-server",
-  "private": true,
-  "version": "1.0.0",
-  "type": "commonjs",
-  "main": "app.js",
-  "engines": { "node": ">=18" },
-  "scripts": { "start": "node app.js" }
-}

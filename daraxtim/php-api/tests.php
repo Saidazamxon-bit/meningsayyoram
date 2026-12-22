@@ -1,0 +1,163 @@
+<?php
+// Friendship tests: the owner answers 10 questions about themselves and
+// shares a link; friends guess the owner's answers. Correct answers never
+// leave the server before a friend submits, and scoring happens here.
+declare(strict_types=1);
+
+function request_user(): ?array {
+    $auth = preg_replace('/^tma\s+/', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    return verify_init_data((string)$auth);
+}
+
+function clean_text($value, int $max): string {
+    $text = trim(preg_replace('/\s+/u', ' ', (string)$value) ?? '');
+    return mb_substr($text, 0, $max);
+}
+
+function new_test_id(): string {
+    $chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $id = '';
+    for ($i = 0; $i < 8; $i++) $id .= $chars[random_int(0, strlen($chars) - 1)];
+    return $id;
+}
+
+function test_link(string $id): string {
+    global $config;
+    $bot = bot_username();
+    if ($bot === '') return app_url() . '?test=' . $id;
+    // With a Main Mini App set in @BotFather the link opens the app directly.
+    return !empty($config['main_app']) ? "https://t.me/{$bot}?startapp=test_{$id}" : "https://t.me/{$bot}?start=test_{$id}";
+}
+
+function create_test(array $body): array {
+    $tgUser = request_user();
+    $owner = $tgUser ? 'tg' . $tgUser['id'] : (string)($body['owner'] ?? '');
+    if (!valid_id($owner)) throw new InvalidArgumentException('owner');
+    $items = $body['items'] ?? null;
+    if (!is_array($items) || count($items) !== 10) throw new InvalidArgumentException('items');
+    $questions = [];
+    foreach ($items as $item) {
+        $options = array_values(array_filter(array_map(fn($o) => clean_text($o, 120), (array)($item['options'] ?? [])), 'strlen'));
+        $correct = (int)($item['correct'] ?? -1);
+        if (count($options) < 2 || count($options) > 6 || $correct < 0 || $correct >= count($options)) throw new InvalidArgumentException('options');
+        $questions[] = ['q' => clean_text($item['q'] ?? '', 200), 'options' => $options, 'correct' => $correct];
+    }
+    $test = [
+        'owner' => $owner,
+        'name' => clean_text($body['name'] ?? '', 40) ?: 'Do‘stingiz',
+        'category' => preg_replace('/[^a-z]/', '', (string)($body['category'] ?? 'friends')),
+        'systemId' => preg_replace('/[^a-z]/', '', (string)($body['systemId'] ?? 'classic')),
+        'lang' => ($body['lang'] ?? 'uz') === 'ru' ? 'ru' : 'uz',
+        'questions' => $questions,
+    ];
+    $hash = hash('sha256', json_encode($test, JSON_UNESCAPED_UNICODE));
+    return db_update(function (array &$db) use ($test, $hash) {
+        $db['tests'] ??= [];
+        // the same tree shared twice keeps one link (and its results)
+        foreach ($db['tests'] as $id => $existing) {
+            if (($existing['hash'] ?? '') === $hash) return ['id' => $id, 'link' => test_link($id)];
+        }
+        do { $id = new_test_id(); } while (isset($db['tests'][$id]));
+        $db['tests'][$id] = $test + ['hash' => $hash, 'created' => time(), 'results' => []];
+        return ['id' => $id, 'link' => test_link($id)];
+    });
+}
+
+function public_results(array $test): array {
+    $results = $test['results'] ?? [];
+    usort($results, fn($a, $b) => [$b['score'], $a['at']] <=> [$a['score'], $b['at']]);
+    return array_map(fn($r) => ['name' => $r['name'], 'score' => $r['score'], 'at' => $r['at']], array_slice($results, 0, 50));
+}
+
+function get_test(string $id): ?array {
+    $test = db_read()['tests'][$id] ?? null;
+    if (!$test) return null;
+    return [
+        'id' => $id,
+        'name' => $test['name'],
+        'category' => $test['category'],
+        'systemId' => $test['systemId'],
+        'lang' => $test['lang'],
+        'owner' => $test['owner'],
+        'link' => test_link($id),
+        'questions' => array_map(fn($q) => ['q' => $q['q'], 'options' => $q['options']], $test['questions']),
+        'results' => public_results($test),
+        'total' => count($test['results'] ?? []),
+    ];
+}
+
+function submit_guess(string $id, array $body): ?array {
+    $tgUser = request_user();
+    $visitor = $tgUser ? 'tg' . $tgUser['id'] : (string)($body['visitor'] ?? '');
+    $name = clean_text($body['name'] ?? '', 40) ?: ($tgUser['first_name'] ?? 'Do‘st');
+    $guesses = array_map('intval', array_slice((array)($body['guesses'] ?? []), 0, 10));
+    $outcome = db_update(function (array &$db) use ($id, $visitor, $name, $guesses) {
+        if (!isset($db['tests'][$id])) return null;
+        $test = &$db['tests'][$id];
+        if ($visitor === $test['owner']) {
+            $correct = array_map(fn($q) => $q['correct'], $test['questions']);
+            return ['own' => true, 'correct' => $correct, 'score' => 10, 'owner' => $test['owner'], 'ownerName' => $test['name']];
+        }
+        $correct = array_map(fn($q) => $q['correct'], $test['questions']);
+        $score = 0;
+        foreach ($correct as $i => $c) if (($guesses[$i] ?? -1) === $c) $score++;
+        $entry = ['name' => $name, 'score' => $score, 'at' => time(), 'uid' => valid_id($visitor) ? $visitor : ''];
+        $replaced = false;
+        if ($entry['uid'] !== '') {
+            foreach ($test['results'] as &$r) {
+                if (($r['uid'] ?? '') === $entry['uid']) { $r = $entry; $replaced = true; break; }
+            }
+            unset($r);
+        }
+        if (!$replaced) $test['results'][] = $entry;
+        if (count($test['results']) > 500) array_shift($test['results']);
+        return ['own' => false, 'correct' => $correct, 'score' => $score, 'owner' => $test['owner'], 'ownerName' => $test['name'], 'first' => !$replaced];
+    });
+    if (!$outcome) return null;
+    if (!$outcome['own']) {
+        // a friend who played counts as an invite for the owner
+        count_referral($outcome['owner'], $visitor);
+        // let the owner know in Telegram
+        if ($outcome['first'] && str_starts_with($outcome['owner'], 'tg')) {
+            tg('sendMessage', [
+                'chat_id' => substr($outcome['owner'], 2),
+                'parse_mode' => 'HTML',
+                'text' => '🍎 <b>' . esc($name) . '</b> testingizni yechdi: <b>' . $outcome['score'] . '/10</b>' . ($outcome['score'] >= 8 ? ' — sizni juda yaxshi biladi! 🏆' : ''),
+                'reply_markup' => ['inline_keyboard' => [[['text' => '📊 Natijalarni ko‘rish', 'web_app' => ['url' => app_url() . '?results=' . $id]]]]],
+            ]);
+        }
+    }
+    $results = public_results(db_read()['tests'][$id]);
+    $rank = 1;
+    foreach ($results as $r) { if ($r['score'] > $outcome['score']) $rank++; }
+    return ['score' => $outcome['score'], 'total' => 10, 'correct' => $outcome['correct'], 'own' => $outcome['own'], 'rank' => $rank, 'results' => $results];
+}
+
+// A rich card for Telegram's share dialog (WebApp.shareMessage).
+function prepare_share(string $id): ?array {
+    $tgUser = request_user();
+    $test = db_read()['tests'][$id] ?? null;
+    if (!$tgUser || !$test) return null;
+    $bot = bot_username();
+    $name = $test['name'];
+    $result = [
+        'type' => 'photo',
+        'id' => substr(hash('sha256', $id . microtime()), 0, 32),
+        'photo_url' => app_url() . 'share.jpg',
+        'thumbnail_url' => app_url() . 'share.jpg',
+        'caption' => "🌳 <b>" . esc($name) . "ning daraxti</b>\n\n🤝 Do‘stlik testi: meni qanchalik yaxshi bilasiz? 10 ta savolga javob bering va daraxtimga meva qo‘shing! 🍎",
+        'parse_mode' => 'HTML',
+        'reply_markup' => ['inline_keyboard' => [
+            [['text' => '🍎 Testni yechish', 'url' => test_link($id), 'style' => 'success']],
+            [['text' => '🌱 O‘zimga ham daraxt yasash', 'url' => $bot ? "https://t.me/{$bot}?start=ref_{$test['owner']}" : app_url()]],
+        ]],
+    ];
+    $body = ['user_id' => (int)$tgUser['id'], 'result' => $result, 'allow_user_chats' => true, 'allow_bot_chats' => true, 'allow_group_chats' => true, 'allow_channel_chats' => true];
+    $prepared = tg('savePreparedInlineMessage', $body);
+    if (!$prepared) {
+        // retry without the button colour in case this Bot API version rejects it
+        unset($body['result']['reply_markup']['inline_keyboard'][0][0]['style']);
+        $prepared = tg('savePreparedInlineMessage', $body);
+    }
+    return $prepared ? ['preparedId' => $prepared['id']] : null;
+}

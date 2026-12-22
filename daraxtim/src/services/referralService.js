@@ -14,7 +14,7 @@ function authorization() {
   return initData ? { Authorization: `tma ${initData}` } : {}
 }
 
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...authorization(), ...options.headers },

@@ -8,8 +8,9 @@
 //   GET  setup?key=<secret>    -> register webhook, commands and menu button
 declare(strict_types=1);
 
-$config = require __DIR__ . '/config.php';
+$config = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : [];
 require __DIR__ . '/start.php';
+require __DIR__ . '/tests.php';
 $BOT_TOKEN = (string)($config['bot_token'] ?? '');
 $ADMIN_IDS = array_map('strval', $config['admin_ids'] ?? []);
 $DATA_FILE = __DIR__ . '/data/db.json';
@@ -24,7 +25,7 @@ function db_update(callable $fn) {
     flock($fp, LOCK_EX);
     $raw = stream_get_contents($fp);
     $db = json_decode($raw ?: '', true) ?: [];
-    $db += ['users' => [], 'referrals' => [], 'counted' => [], 'settings' => []];
+    $db += ['users' => [], 'referrals' => [], 'counted' => [], 'settings' => [], 'tests' => []];
     $result = $fn($db);
     ftruncate($fp, 0);
     rewind($fp);
@@ -38,7 +39,7 @@ function db_update(callable $fn) {
 function db_read(): array {
     global $DATA_FILE;
     $db = is_file($DATA_FILE) ? (json_decode((string)file_get_contents($DATA_FILE), true) ?: []) : [];
-    return $db + ['users' => [], 'referrals' => [], 'counted' => [], 'settings' => []];
+    return $db + ['users' => [], 'referrals' => [], 'counted' => [], 'settings' => [], 'tests' => []];
 }
 
 function valid_id($id): bool { return is_string($id) && preg_match('/^[a-z0-9]{3,40}$/i', $id) === 1; }
@@ -186,6 +187,17 @@ function finish_response(): void {
     elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 }
 
+// Someone opened a friend's test link in the bot: one tap opens the test.
+function send_test_invite($chat, array $test): void {
+    $caption = '🌳 <b>' . esc($test['name']) . "ning daraxti</b>\n\n🤝 " . esc($test['name']) . ' sizni do‘stlik testiga chaqirdi: uni qanchalik yaxshi bilasiz? 10 ta savol — har bir to‘g‘ri javob uning daraxtiga meva bo‘lib qo‘shiladi 🍎';
+    $markup = ['inline_keyboard' => [[['text' => '🍎 Testni boshlash', 'web_app' => ['url' => app_url() . '?test=' . $test['id']], 'style' => 'success']]]];
+    $body = ['chat_id' => $chat, 'photo' => app_url() . 'share.jpg', 'caption' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => $markup];
+    if (tg('sendPhoto', $body)) return;
+    unset($body['reply_markup']['inline_keyboard'][0][0]['style']);
+    if (tg('sendPhoto', $body)) return;
+    tg('sendMessage', ['chat_id' => $chat, 'text' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => $body['reply_markup']]);
+}
+
 function handle_update(array $update): void {
     if (isset($update['callback_query'])) {
         $q = $update['callback_query'];
@@ -323,6 +335,11 @@ function handle_update(array $update): void {
     if (str_starts_with($text, '/start')) {
         $payload = preg_split('/\s+/', $text)[1] ?? '';
         if (str_starts_with($payload, 'ref_') && $isNew) count_referral(substr($payload, 4), 'tg' . $fromId);
+        if (preg_match('/^test_([A-Za-z0-9]{8})$/', $payload, $m) && ($test = get_test($m[1]))) {
+            if ($isNew) count_referral($test['owner'], 'tg' . $fromId);
+            send_test_invite($chat, $test);
+            return;
+        }
         send_start($chat, $message['from']);
     }
 }
@@ -349,6 +366,21 @@ try {
         send_json(['count' => count_referral($body['referrer'] ?? '', $visitor)]);
     } elseif (str_starts_with($route, 'referrals/') && $method === 'GET') {
         send_json(['count' => invite_count(substr($route, strlen('referrals/')))]);
+    } elseif ($route === 'tests' && $method === 'POST') {
+        try {
+            send_json(create_test(json_decode((string)file_get_contents('php://input'), true) ?: []));
+        } catch (InvalidArgumentException $error) {
+            send_json(['message' => 'bad test: ' . $error->getMessage()], 400);
+        }
+    } elseif (preg_match('#^tests/([A-Za-z0-9]{8})$#', $route, $m) && $method === 'GET') {
+        $test = get_test($m[1]);
+        $test ? send_json($test) : send_json(['message' => 'not found'], 404);
+    } elseif (preg_match('#^tests/([A-Za-z0-9]{8})/guess$#', $route, $m) && $method === 'POST') {
+        $result = submit_guess($m[1], json_decode((string)file_get_contents('php://input'), true) ?: []);
+        $result ? send_json($result) : send_json(['message' => 'not found'], 404);
+    } elseif (preg_match('#^tests/([A-Za-z0-9]{8})/prepare$#', $route, $m) && $method === 'POST') {
+        $result = prepare_share($m[1]);
+        $result ? send_json($result) : send_json(['message' => 'share unavailable'], 422);
     } elseif ($route === "bot/{$SECRET}" && $method === 'POST') {
         $update = json_decode((string)file_get_contents('php://input'), true) ?: [];
         send_json(['ok' => true]);

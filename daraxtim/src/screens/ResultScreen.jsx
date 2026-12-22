@@ -10,7 +10,8 @@ import { createShareImage } from '../services/shareService'
 import { fruitArt, treeArt } from '../three/thumbnails'
 import { iconMap, SoundToggle } from '../components/common'
 import { sound } from '../services/sound'
-import { inviteLink } from '../services/referralService'
+import { testService, shareTest } from '../services/testService'
+import { FriendsBoard } from './GuessScreen'
 
 
 export function CreatingScreen({ name, onDone }) {
@@ -45,6 +46,33 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
   const titleParts = t('resultSolar', { name: '\u0000' }).split('\u0000')
 
   useEffect(() => { sound.finale() }, [])
+
+  // The owner's answers become a friendship test; friends guess them via the shared link.
+  const [test, setTest] = useState(null)
+  const answersKey = answers.join('|')
+  const testRef = useRef(null)
+  const ensureTest = async () => {
+    if (testRef.current?.key === answersKey) return testRef.current.promise
+    const promise = testService.create({ name, category: category.id, systemId: system.id, lang, answers })
+    testRef.current = { key: answersKey, promise }
+    promise.catch(() => { if (testRef.current?.promise === promise) testRef.current = null })
+    return promise
+  }
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      try {
+        const created = await ensureTest()
+        const full = await testService.get(created.id)
+        if (active) setTest(full)
+      } catch { /* sharing falls back to a plain link */ }
+    }
+    load()
+    const onFocus = () => { if (testRef.current) load() }
+    window.addEventListener('focus', onFocus)
+    return () => { active = false; window.removeEventListener('focus', onFocus) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answersKey, name, category.id, system.id])
 
   // Right after creation, offer sharing once the 3D world has had a moment to show itself.
   useEffect(() => {
@@ -129,9 +157,9 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
 
   const copyLink = async () => {
     sound.tap()
-    const url = inviteLink()
     try {
-      await navigator.clipboard.writeText(`${t('shareText', { name })} ${url}`)
+      const { link } = await ensureTest()
+      await navigator.clipboard.writeText(`${t('shareText', { name })} ${link}`)
       flash(t('linkCopied'))
     } catch {
       flash(t('shareFail'))
@@ -140,20 +168,16 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
 
   const share = async () => {
     sound.tap()
-    const url = inviteLink()
-    const text = t('shareText', { name })
+    if (busy) return
+    setBusy(true)
     try {
-      if (window.Telegram?.WebApp?.openTelegramLink && window.Telegram.WebApp.initData) {
-        window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
-        return
-      }
-      if (navigator.share) await navigator.share({ title: 'Mening Daraxtim', text, url })
-      else {
-        await navigator.clipboard.writeText(`${text} ${url}`)
-        flash(t('linkCopied'))
-      }
+      const created = await ensureTest()
+      const how = await shareTest(created, t('shareText', { name }))
+      if (how === 'copied') flash(t('linkCopied'))
     } catch (error) {
       if (error?.name !== 'AbortError') flash(t('shareFail'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -227,6 +251,13 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
         </ol>
       </section>
 
+      <section className="friends-test">
+        <h2>{t('testTitle')}</h2>
+        <p>{t('testLead')}</p>
+        <button type="button" className="btn btn-primary btn-block" onClick={share} disabled={busy}><Send size={17} /> {t('testShare')}</button>
+      </section>
+      {test?.results?.length > 0 && <FriendsBoard results={test.results} title={t('testBoard', { n: test.total })} />}
+
       <section className="wish">
         <Sparkles size={16} />
         <p>{t('wish')}</p>
@@ -253,7 +284,7 @@ export default function ResultScreen({ name, category, answers, systemId, seed, 
             <h2 id="share-title">{t('readyTitle')}</h2>
             <p>{t('readyLead', { name })}</p>
             <div className="sheet-actions">
-              <button type="button" className="btn btn-primary" onClick={share}><Send size={18} /> {t('shareFriends')}</button>
+              <button type="button" className="btn btn-primary" onClick={share} disabled={busy}><Send size={18} /> {t('shareFriends')}</button>
               <button type="button" className="btn btn-story" onClick={saveStory} disabled={busy}>
                 <ImageDown size={18} />
                 <span className="btn-stack"><b>{t('shareStory')}</b><small>{t('storyHint')}</small></span>

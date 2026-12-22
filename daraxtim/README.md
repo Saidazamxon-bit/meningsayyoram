@@ -9,7 +9,7 @@ React 19 + Vite + three.js experience: answer 10 questions about someone close a
 
 ## Development
 
-`npm install`, then `npm run dev`. `npm run build` for production.
+`npm install`, then `npm run api` (PHP built-in server for `php-api/`, port 8787) and `npm run dev` in a second terminal; the dev server forwards `/api` to it. `npm run build` for production.
 
 Deployed on Vercel as a separate project with root directory `daraxtim`.
 
@@ -22,20 +22,15 @@ Backend contract (`VITE_API_BASE_URL`, default `/api`):
 - `POST /referrals` with `{ "referrer": "<id>", "visitor": "<id>" }` — record a visit. The server should count each visitor only once (for one referrer) and, inside Telegram, take the visitor's id from the validated `Authorization: tma <initData>` header rather than trusting the body.
 - `GET /referrals/<id>` → `{ "count": 3 }`.
 
-`npm run dev` includes an in-memory stand-in for these endpoints (`vite.config.js`), so invites can be tried locally by opening `http://localhost:5173/?ref=<id>` in a second browser profile.
+With `npm run api` running, invites can be tried locally by opening `http://localhost:5173/?ref=<id>` in a second browser profile.
 
-## Server and Telegram bot (`server/`)
+## Friendship test
 
-`server/app.js` is a dependency-free Node 18+ server for shared hosting (cPanel "Setup Node.js App"): it serves the built app from `server/public`, implements the referral API above (stored in `server/data/db.json`, Telegram visitors verified from `initData`), and runs the Telegram bot through a webhook:
-
-- `/start` (and `/start ref_<id>` from invite links) — welcome message with a Mini App button; invites through the bot are counted too.
-- `/panel` — admin panel for the ids in `ADMIN_IDS`: statistics, top inviters, broadcast to all bot users.
-
-Configure with `server/.env` (see `server/.env.example`: `BOT_TOKEN`, `ADMIN_IDS`, optional `PUBLIC_URL`; without it the webhook is set from the first web request). `npm run build:server` builds the app into `server/public`; upload `app.js`, `package.json`, `.env` and `public/` to the host, with `app.js` as the startup file. Works from a sub-folder (`base: './'`, relative API calls).
+When a tree is finished, its answers become a test (`POST /api/tests`; each question keeps the owner's answer among its options, shuffled). The share link is `t.me/<bot>?start=test_<id>`: the bot answers with a picture card and a "Testni boshlash" button that opens the app at `?test=<id>`. The friend guesses the owner's 10 answers; the server scores them (`POST /api/tests/<id>/guess`, correct answers are sent only after the guess), keeps the best-score board, counts the friend as an invite and messages the owner with a link to `?results=<id>`. Inside Telegram the share button first tries `WebApp.shareMessage` with a card prepared by `savePreparedInlineMessage` (`POST /api/tests/<id>/prepare`), then falls back to a share link.
 
 ## PHP hosting (`php-api/`)
 
-For shared PHP hosting (ISPmanager / LiteSpeed), where the domain also serves other sites, the app is deployed as a sub-folder: the static build plus `php-api/` copied to `<folder>/api/` (`index.php`, `.htaccess`, `data/.htaccess`, and a `config.php` made from `config.example.php`). It offers the same referral API and bot as `server/app.js`. After uploading, open `<folder>/api/setup?key=<secret>` once to register the webhook, commands and menu button; the secret is the first 32 hex chars of `sha256("hook:" + BOT_TOKEN)`.
+For shared PHP hosting (ISPmanager / LiteSpeed), where the domain also serves other sites, the app is deployed as a sub-folder: the static build plus `php-api/` copied to `<folder>/api/` (`index.php`, `start.php`, `tests.php`, `.htaccess`, `data/.htaccess`, and a `config.php` made from `config.example.php`). It serves the referral and test API and the Telegram bot. After uploading, open `<folder>/api/setup?key=<secret>` once to register the webhook, commands and menu button; the secret is the first 32 hex chars of `sha256("hook:" + BOT_TOKEN)`.
 
 The `/start` message (banner `public/start.jpg`, text and coloured buttons) is set in `php-api/start.php` and can be changed by admins from `/panel`: send a new picture with caption or text (formatting and premium emoji are kept, `{name}` becomes the user's name), or send buttons as `text | app/invite/stats/https://… | yashil/qizil/ko‘k/kulrang` lines, where a premium emoji at the start of a line becomes the button icon. If Telegram rejects colours or premium emoji, the bot resends without them.
 

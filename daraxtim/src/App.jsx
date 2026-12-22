@@ -9,6 +9,8 @@ import HomeScreen from './screens/HomeScreen'
 import NameScreen from './screens/NameScreen'
 import QuestionsScreen from './screens/QuestionsScreen'
 import ResultScreen, { CreatingScreen } from './screens/ResultScreen'
+import GuessScreen, { ResultsOnlyScreen } from './screens/GuessScreen'
+import { incomingTestId, incomingResultsId } from './services/testService'
 import { LangContext, detectLang, translate } from './i18n'
 import { translateAnswers } from './data'
 import './App.css'
@@ -39,6 +41,18 @@ export default function App() {
   const [previewSystem, setPreviewSystem] = useState(null)
   const [inviteLoading, setInviteLoading] = useState(false)
   const [inviteMessage, setInviteMessage] = useState('')
+  // A friend's test link (or the owner's results link from the bot) takes over until it is done.
+  const [guestTest, setGuestTest] = useState(incomingTestId)
+  const [resultsTest, setResultsTest] = useState(incomingResultsId)
+  const leaveLink = useCallback(() => {
+    setGuestTest('')
+    setResultsTest('')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('test')
+    url.searchParams.delete('results')
+    window.history.replaceState(null, '', url)
+    setScreen('home')
+  }, [])
 
   useEffect(() => { sfx.setEnabled(sound) }, [sound])
   useEffect(() => { document.documentElement.lang = lang }, [lang])
@@ -168,7 +182,9 @@ export default function App() {
     <LangContext.Provider value={langValue}>
     <div className="app">
       <Snowfall />
-      {screen === 'home' && (
+      {guestTest && <GuessScreen testId={guestTest} onDone={leaveLink} />}
+      {!guestTest && resultsTest && <ResultsOnlyScreen testId={resultsTest} onDone={leaveLink} />}
+      {!guestTest && !resultsTest && screen === 'home' && (
         <HomeScreen
           selected={selected}
           onSelectCategory={chooseCategory}
